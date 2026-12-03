@@ -1,0 +1,89 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {% if opportunity %}Edit Opportunity{% else %}Create Opportunity{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<h1>
+    {% if opportunity %}Edit Opportunity{% else %}Create Opportunity{% endif %}
+</h1>
+
+<form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label>Title</label>
+    <input
+        type="text"
+        name="title"
+        maxlength="150"
+        value="{{ opportunity.title if opportunity else '' }}"
+        required
+    >
+
+    <label>Description</label>
+    <textarea name="description" rows="5">{{ opportunity.description if opportunity else '' }}</textarea>
+
+    <label>Requirements</label>
+    <textarea name="requirements" rows="5">{{ opportunity.requirements if opportunity else '' }}</textarea>
+
+    <label>Location</label>
+    <input
+        type="text"
+        name="location"
+        value="{{ opportunity.location if opportunity else '' }}"
+    >
+
+    <label>Opportunity Type</label>
+    <select name="type" required>
+        <option value="">Select Type</option>
+
+        {% for item in opportunity_types %}
+            <option
+                value="{{ item.name }}"
+                {% if opportunity and opportunity.type == item %}selected{% endif %}
+            >
+                {{ item.value }}
+            </option>
+        {% endfor %}
+    </select>
+
+    <label>Category</label>
+    <select name="category_id" required>
+        <option value="">Select Category</option>
+
+        {% for category in categories %}
+            <option
+                value="{{ category.category_id }}"
+                {% if opportunity and opportunity.category_id == category.category_id %}selected{% endif %}
+            >
+                {{ category.category_name }}
+            </option>
+        {% endfor %}
+    </select>
+
+    <label>Duration</label>
+    <input
+        type="text"
+        name="duration"
+        value="{{ opportunity.duration if opportunity else '' }}"
+    >
+
+    <label>Deadline</label>
+    <input
+        type="date"
+        name="deadline"
+        value="{{ opportunity.deadline.isoformat() if opportunity and opportunity.deadline else '' }}"
+    >
+
+    <button type="submit">
+        {% if opportunity %}Save Changes{% else %}Create Opportunity{% endif %}
+    </button>
+
+    <a href="{{ url_for('opportunity.manage') }}">Cancel</a>
+
+</form>
+
+{% endblock %}

@@ -1,3 +1,73 @@
+
 {% extends "base.html" %}
-{% block title %}CV Management{% endblock %}
-{% block content %}<h1>CV Management</h1>{% endblock %}
+
+{% block title %}CV Management - CareerBridge{% endblock %}
+
+{% block content %}
+
+<div class="cv-container">
+
+    <h1>My CV</h1>
+
+    <p>
+        Upload your CV or replace your current one.
+        Accepted formats: PDF and DOCX. Maximum size: 5 MB.
+    </p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="cv-card">
+
+        <h2>Current CV</h2>
+
+        {% if cv %}
+            <p><strong>File name:</strong> {{ cv.file_name }}</p>
+            <p><strong>File type:</strong> {{ cv.file_type|upper }}</p>
+            <p><strong>File size:</strong> {{ "%.2f"|format(cv.file_size / 1024 / 1024) }} MB</p>
+            <p><strong>Uploaded at:</strong> {{ cv.uploaded_at }}</p>
+        {% else %}
+            <p>You haven't uploaded a CV yet.</p>
+        {% endif %}
+
+    </div>
+
+    <div class="cv-card">
+
+        <h2>{% if cv %}Replace CV{% else %}Upload CV{% endif %}</h2>
+
+        <form
+            action="{{ url_for('cv.upload_cv') }}"
+            method="POST"
+            enctype="multipart/form-data"
+        >
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <label for="cv_file">Choose your CV:</label>
+
+            <input
+                type="file"
+                id="cv_file"
+                name="cv_file"
+                accept=".pdf,.docx"
+                required
+            >
+
+            <button type="submit">
+                {% if cv %}Replace CV{% else %}Upload CV{% endif %}
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

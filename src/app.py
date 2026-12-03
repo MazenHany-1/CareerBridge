@@ -1,3 +1,4 @@
+from flask_wtf.csrf import CSRFProtect
 from flask import Flask
 from sqlalchemy import text
 
@@ -18,6 +19,9 @@ from src.views.admin_views import admin_bp
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
+
+    csrf = CSRFProtect()
+    csrf.init_app(app)
 
     db.init_app(app)
 
