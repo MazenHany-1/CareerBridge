@@ -1,0 +1,59 @@
+from flask import Flask
+from sqlalchemy import text
+
+from src.config import Config
+from src.extensions import db
+
+from src.views.auth_views import auth_bp
+from src.views.student_views import student_bp
+from src.views.cv_views import cv_bp
+from src.views.opportunity_views import opportunity_bp
+from src.views.application_views import application_bp
+from src.views.employer_views import employer_bp
+from src.views.message_views import message_bp
+from src.views.notification_views import notification_bp
+from src.views.admin_views import admin_bp
+
+
+def create_app():
+    app = Flask(__name__)
+    app.config.from_object(Config)
+
+    db.init_app(app)
+
+    blueprints = [
+        auth_bp,
+        student_bp,
+        cv_bp,
+        opportunity_bp,
+        application_bp,
+        employer_bp,
+        message_bp,
+        notification_bp,
+        admin_bp,
+    ]
+
+    for blueprint in blueprints:
+        app.register_blueprint(blueprint)
+
+    @app.route("/")
+    def home():
+        return "CareerBridge is running!"
+
+    @app.route("/db-check")
+    def db_check():
+        try:
+            db.session.execute(text("SELECT 1"))
+            return "MySQL database connection successful!"
+        except Exception:
+            app.logger.exception("Database connection failed")
+            return "Database connection failed", 500
+
+    return app
+
+
+app = create_app()
+
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=5000, debug=False)
