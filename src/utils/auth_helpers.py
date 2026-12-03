@@ -2,12 +2,14 @@ from flask import session
 
 from src.extensions import db
 from src.models.user import User
-from src.models.enums import UserRole, AccountStatus
+from src.models.enums import (
+    UserRole,
+    AccountStatus,
+    VerificationStatus
+)
 
 
 def get_current_user():
-    """Return the currently logged-in active user."""
-
     user_id = session.get("user_id")
 
     if user_id is None:
@@ -25,8 +27,6 @@ def get_current_user():
 
 
 def get_current_student_id():
-    """Return the logged-in student's profile ID."""
-
     user = get_current_user()
 
     if user is None or user.role != UserRole.STUDENT:
@@ -39,14 +39,15 @@ def get_current_student_id():
 
 
 def get_current_company_id():
-    """Return the logged-in employer's company ID."""
-
     user = get_current_user()
 
     if user is None or user.role != UserRole.EMPLOYER:
         return None
 
     if user.employer_profile is None:
+        return None
+
+    if user.employer_profile.verification_status != VerificationStatus.APPROVED:
         return None
 
     return user.employer_profile.company_id
