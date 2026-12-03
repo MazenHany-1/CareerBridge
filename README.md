@@ -1,11 +1,13 @@
 # CareerBridge – Internship and Career Portal
 
 ## 1. Project Overview
+
 CareerBridge is a web application that connects students with employers and provides a platform for discovering and applying to job and internship opportunities.
 
 The system supports student profiles, CV management, opportunity management, applications, messaging, notifications, and administrator management.
 
 ## 2. Technologies
+
 - Python
 - Flask
 - Flask-SQLAlchemy
@@ -16,6 +18,7 @@ The system supports student profiles, CV management, opportunity management, app
 - JavaScript
 
 ## 3. Architecture
+
 The project follows the Model–View–Controller (MVC) architecture:
 
 - **Models:** Represent database entities and relationships.
@@ -47,6 +50,7 @@ CareerBridge/
 ```
 
 ## 5. Prerequisites
+
 Before running the project, install:
 
 - Python 3.10 or later
@@ -58,8 +62,8 @@ Before running the project, install:
 ### Step 1: Clone the Repository
 
 ```bash
-git clone <https://github.com/MazenHany-1/careerBridge>
-cd careerBridge
+git clone https://github.com/MazenHany-1/CareerBridge.git
+cd CareerBridge
 ```
 
 ### Step 2: Create and Activate a Virtual Environment
@@ -132,39 +136,55 @@ http://127.0.0.1:5000/db-check
 
 ## 7. Team Git Workflow
 
-Each team member should work on a separate branch.
+All team members must use `main` as the shared base branch. Each member should work on a separate feature branch.
 
-1. Get the latest shared branch:
+### Step 1: Get the Latest Shared Branch
 
 ```bash
-git checkout Radwa
-git pull origin Radwa
+git checkout main
+git pull origin main
 ```
 
-2. Create a personal working branch:
+### Step 2: Create a Personal Feature Branch
 
 ```bash
 git checkout -b member-name-feature
 ```
 
-3. Make and test your changes.
+Replace `member-name-feature` with a descriptive branch name for your assigned feature.
 
-4. Commit your work:
+### Step 3: Implement and Test Your Features
+
+Work only on your assigned responsibilities. Test your changes before committing.
+
+### Step 4: Commit Your Changes
 
 ```bash
 git add .
 git commit -m "Describe your changes"
 ```
 
-5. Push your branch:
+### Step 5: Push Your Feature Branch
 
 ```bash
 git push -u origin member-name-feature
 ```
 
-6. Open a Pull Request targeting the shared `Radwa` branch.
+### Step 6: Create a Pull Request
 
-Do not push directly to another member's branch. Coordinate changes to shared Controller files before editing them.
+Open a Pull Request on GitHub with:
+
+- **Base branch:** `main`
+- **Compare branch:** Your personal feature branch.
+
+Wait for review and approval before merging.
+
+**Important Git Rules:**
+
+- Do not push directly to `main`.
+- Do not modify another member's feature branch.
+- Coordinate changes to shared Controller files before editing them.
+- Always pull the latest `main` before starting new work.
 
 ## 8. Team Responsibilities
 
@@ -185,4 +205,4 @@ Do not push directly to another member's branch. Coordinate changes to shared Co
 
 The initial shared project structure, Flask application setup, database connection configuration, model scaffolding, Controller scaffolding, and initial View–Controller connections have been prepared.
 
-Feature implementation, final database schema verification, and full application testing are part of the remaining development work.
+Feature implementation, final database schema verification, integration, and full application testing are part of the remaining development work.
