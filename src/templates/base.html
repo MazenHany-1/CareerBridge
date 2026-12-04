@@ -7,7 +7,32 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-    <header><a href="/">CareerBridge</a></header>
-    <main>{% block content %}{% endblock %}</main>
+    <header>
+    <a href="/">CareerBridge</a>
+
+    {% if session.get("user_id") %}
+        <form method="POST" action="{{ url_for('auth.logout') }}">
+            <button type="submit">Logout</button>
+        </form>
+    {% else %}
+        <a href="{{ url_for('auth.login') }}">Login</a>
+        <a href="{{ url_for('auth.register') }}">Register</a>
+    {% endif %}
+</header>
+    <main>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+
+</main>
 </body>
 </html>

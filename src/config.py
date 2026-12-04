@@ -1,4 +1,3 @@
-
 import os
 from urllib.parse import quote_plus
 
@@ -10,7 +9,10 @@ load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 
 class Config:
-    SECRET_KEY = os.getenv("SECRET_KEY", "dev-key-change-before-deployment")
+    SECRET_KEY = os.getenv("SECRET_KEY")
+
+    if not SECRET_KEY:
+        raise RuntimeError("SECRET_KEY is missing. Set it in your .env file.")
 
     DB_HOST = os.getenv("DB_HOST", "127.0.0.1")
     DB_PORT = os.getenv("DB_PORT", "3306")
