@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>My Applications</title>
+</head>
+<body>
+  <h1>My Applications</h1>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <p class="{{ category }}">{{ message }}</p>
+    {% endfor %}
+  {% endwith %}
+
+  {% if applications %}
+  <table border="1" cellpadding="6">
+    <tr>
+      <th>Opportunity</th>
+      <th>Type</th>
+      <th>Submitted</th>
+      <th>Status</th>
+      <th>Action</th>
+    </tr>
+    {% for a in applications %}
+    <tr>
+      <td>{{ a.opportunity.title }}</td>
+      <td>{{ a.opportunity.type }}</td>
+      <td>{{ a.submitted_at.strftime('%Y-%m-%d') }}</td>
+      <td>{{ a.status }}</td>
+      <td>
+        {% if a.can_withdraw() %}
+        <form method="post" action="{{ url_for('application.withdraw', application_id=a.application_id) }}">
+          <button type="submit">Withdraw</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+    <p>You have not applied to any opportunities yet.</p>
+  {% endif %}
+
+  <p><a href="{{ url_for('application.opportunity_search') }}">Browse opportunities</a></p>
+</body>
+</html>
