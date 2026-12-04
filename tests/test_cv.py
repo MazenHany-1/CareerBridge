@@ -45,6 +45,27 @@ def get_stored_path(app, cv):
     )
 
 
+def login_as(client, user_id):
+    """Log in a test user through the session."""
+    with client.session_transaction() as session:
+        session["user_id"] = user_id
+
+
+def upload_test_cv(student):
+    """Upload a valid PDF for route tests."""
+    file = make_file(
+        "resume.pdf",
+        b"%PDF-1.4\nTest PDF content"
+    )
+
+    success, message = CVController.upload_cv(
+        student.student_id,
+        file
+    )
+
+    assert success is True, message
+
+
 def test_upload_pdf_success(app, student):
     file = make_file(
         "resume.pdf",
@@ -167,3 +188,119 @@ def test_reject_fake_docx(student):
 
     assert success is False
     assert "corrupted or invalid" in message
+
+
+# CV View and Download Tests
+
+def test_student_can_view_own_cv(app, student):
+    upload_test_cv(student)
+
+    client = app.test_client()
+    login_as(client, student.user_id)
+
+    response = client.get("/student/cv/view")
+
+    assert response.status_code == 200
+    assert response.mimetype == "application/pdf"
+    assert response.headers["Content-Disposition"].startswith("inline")
+    assert b"Test PDF content" in response.data
+
+
+def test_student_can_download_own_cv(app, student):
+    upload_test_cv(student)
+
+    client = app.test_client()
+    login_as(client, student.user_id)
+
+    response = client.get("/student/cv/download")
+
+    assert response.status_code == 200
+    assert response.mimetype == "application/pdf"
+    assert response.headers["Content-Disposition"].startswith("attachment")
+    assert b"Test PDF content" in response.data
+
+
+def test_anonymous_user_cannot_view_cv(app, student):
+    upload_test_cv(student)
+
+    client = app.test_client()
+
+    response = client.get("/student/cv/view")
+
+    assert response.status_code == 401
+
+
+def test_employer_cannot_download_student_cv(app, student, company):
+    upload_test_cv(student)
+
+    client = app.test_client()
+    login_as(client, company.user_id)
+
+    response = client.get("/student/cv/download")
+
+    assert response.status_code == 401
+
+
+def test_student_cannot_access_another_students_cv(app, student):
+    upload_test_cv(student)
+
+    from src.models import User, StudentProfile
+    from src.models.enums import UserRole
+
+    other_user = User(
+        name="Another Student",
+        email="another@student.com",
+        password_hash="test-hash",
+        role=UserRole.STUDENT,
+    )
+    db.session.add(other_user)
+    db.session.flush()
+
+    other_student = StudentProfile(
+        user_id=other_user.user_id
+    )
+    db.session.add(other_student)
+    db.session.commit()
+
+    client = app.test_client()
+    login_as(client, other_user.user_id)
+
+    response = client.get("/student/cv/view")
+
+    assert response.status_code == 404
+
+
+def test_view_cv_returns_404_when_file_is_missing(app, student):
+    upload_test_cv(student)
+
+    cv = CV.query.filter_by(
+        student_id=student.student_id
+    ).first()
+
+    stored_path = get_stored_path(app, cv)
+    os.remove(stored_path)
+
+    client = app.test_client()
+    login_as(client, student.user_id)
+
+    response = client.get("/student/cv/view")
+
+    assert response.status_code == 404
+
+
+def test_view_cv_rejects_path_outside_upload_folder(app, student):
+    upload_test_cv(student)
+
+    cv = CV.query.filter_by(
+        student_id=student.student_id
+    ).first()
+
+    cv.file_path = "../../outside.pdf"
+    db.session.commit()
+
+    client = app.test_client()
+    login_as(client, student.user_id)
+
+    response = client.get("/student/cv/view")
+
+    assert response.status_code == 404

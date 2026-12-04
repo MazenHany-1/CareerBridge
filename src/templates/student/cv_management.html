@@ -33,6 +33,19 @@
             <p><strong>File type:</strong> {{ cv.file_type|upper }}</p>
             <p><strong>File size:</strong> {{ "%.2f"|format(cv.file_size / 1024 / 1024) }} MB</p>
             <p><strong>Uploaded at:</strong> {{ cv.uploaded_at }}</p>
+
+            <div class="cv-actions">
+                <a href="{{ url_for('cv.view_cv') }}"
+                   target="_blank"
+                   rel="noopener">
+                    View CV
+                </a>
+
+                <a href="{{ url_for('cv.download_cv') }}">
+                    Download CV
+                </a>
+            </div>
+
         {% else %}
             <p>You haven't uploaded a CV yet.</p>
         {% endif %}
