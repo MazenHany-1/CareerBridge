@@ -1,3 +1,46 @@
+
 {% extends "base.html" %}
-{% block title %}Student Profile{% endblock %}
-{% block content %}<h1>Student Profile</h1>{% endblock %}
+
+{% block title %}Student Profile | CareerBridge{% endblock %}
+
+{% block content %}
+<h1>Student Profile</h1>
+<p>View and update your academic information.</p>
+
+<form method="POST" action="{{ url_for('student.profile') }}">
+
+    <div>
+        <label for="university">University</label>
+        <input
+            type="text"
+            id="university"
+            name="university"
+            value="{{ student_profile.university or '' }}"
+            placeholder="Enter your university">
+    </div>
+
+    <div>
+        <label for="major">Major</label>
+        <input
+            type="text"
+            id="major"
+            name="major"
+            value="{{ student_profile.major or '' }}"
+            placeholder="Enter your major">
+    </div>
+
+    <div>
+        <label for="graduation_year">Graduation Year</label>
+        <input
+            type="number"
+            id="graduation_year"
+            name="graduation_year"
+            value="{{ student_profile.graduation_year or '' }}"
+            min="2000"
+            max="2100"
+            placeholder="e.g. 2027">
+    </div>
+
+    <button type="submit">Save Profile</button>
+</form>
+{% endblock %}

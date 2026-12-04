@@ -1,4 +1,8 @@
-from flask import render_template
+
+from flask import render_template, request, session, flash, redirect, url_for
+from src.extensions import db
+from src.models.employer_profile import EmployerProfile
+
 
 class EmployerProfileController:
     @staticmethod
@@ -7,4 +11,44 @@ class EmployerProfileController:
 
     @staticmethod
     def profile():
-        return render_template("employer/profile.html")
+        user_id = session.get("user_id")
+
+        employer_profile = EmployerProfile.query.filter_by(
+            user_id=user_id
+        ).first()
+
+        if not employer_profile:
+            flash("Company profile not found.", "error")
+            return redirect(url_for("employer.dashboard"))
+
+        if request.method == "POST":
+            company_name = request.form.get("company_name", "").strip()
+            website = request.form.get("website", "").strip()
+            description = request.form.get("description", "").strip()
+            contact_info = request.form.get("contact_info", "").strip()
+
+            if not company_name:
+                flash("Company name is required.", "error")
+                return render_template(
+                    "employer/profile.html",
+                    employer_profile=employer_profile
+                )
+
+            employer_profile.company_name = company_name
+            employer_profile.website = website or None
+            employer_profile.description = description or None
+            employer_profile.contact_info = contact_info or None
+
+            try:
+                db.session.commit()
+                flash("Company profile updated successfully!", "success")
+                return redirect(url_for("employer.profile"))
+
+            except Exception:
+                db.session.rollback()
+                flash("Something went wrong. Please try again.", "error")
+
+        return render_template(
+            "employer/profile.html",
+            employer_profile=employer_profile
+        )
