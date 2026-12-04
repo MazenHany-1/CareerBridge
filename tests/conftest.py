@@ -7,6 +7,7 @@ from src.extensions import db
 from src.models import User, StudentProfile, EmployerProfile, Category
 from src.models.enums import UserRole
 
+from src.views.auth_views import auth_bp
 from src.views.cv_views import cv_bp
 from src.views.opportunity_views import opportunity_bp
 from src.views.application_views import application_bp
@@ -34,6 +35,7 @@ def app(tmp_path):
     csrf = CSRFProtect()
     csrf.init_app(app)
 
+    app.register_blueprint(auth_bp)
     app.register_blueprint(cv_bp)
     app.register_blueprint(opportunity_bp)
     app.register_blueprint(application_bp)
