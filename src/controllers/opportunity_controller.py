@@ -78,19 +78,25 @@ class OpportunityController:
         location = form_data.get("location", "").strip()
         duration = form_data.get("duration", "").strip()
 
+        # Validate title
         if not title:
             return False, "Opportunity title is required."
 
         if len(title) > 150:
             return False, "Title must not exceed 150 characters."
 
+        # Validate category
         category_id = form_data.get("category_id", type=int)
+
+        if category_id is None:
+            return False, "Please select a valid category."
 
         category = db.session.get(Category, category_id)
 
         if category is None:
             return False, "Please select a valid category."
 
+        # Validate opportunity type
         type_value = form_data.get("type", "").upper()
 
         try:
@@ -98,18 +104,36 @@ class OpportunityController:
         except KeyError:
             return False, "Please select a valid opportunity type."
 
+        # Validate required fields
+        if not requirements:
+            return False, "Requirements are required."
+
+        if opportunity_type == OpportunityType.JOB and not description:
+            return False, "Description is required for job vacancies."
+
+        if opportunity_type == OpportunityType.INTERNSHIP and not duration:
+            return False, "Duration is required for internships."
+
+        # Duration applies only to internships
+        if opportunity_type == OpportunityType.JOB:
+            duration = None
+
+        # Validate deadline
         deadline_value = form_data.get("deadline", "").strip()
-        deadline = None
 
-        if deadline_value:
-            try:
-                deadline = datetime.strptime(
-                    deadline_value, "%Y-%m-%d"
-                ).date()
-            except ValueError:
-                return False, "Invalid deadline."
+        if not deadline_value:
+            return False, "Deadline is required."
 
+        try:
+            deadline = datetime.strptime(
+                deadline_value, "%Y-%m-%d"
+            ).date()
+        except ValueError:
+            return False, "Invalid deadline."
+
+        # Find existing opportunity or create a new one
         if opportunity_id is not None:
+
             opportunity = Opportunity.query.filter_by(
                 opportunity_id=opportunity_id,
                 company_id=company_id
@@ -128,6 +152,7 @@ class OpportunityController:
             )
             db.session.add(opportunity)
 
+        # Assign validated values
         opportunity.title = title
         opportunity.description = description
         opportunity.requirements = requirements

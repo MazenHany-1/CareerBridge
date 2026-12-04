@@ -156,3 +156,90 @@ def test_closed_opportunity_cannot_be_edited(company, category):
 
     assert success is False
     assert "Closed" in message
+
+def test_create_internship(company, category):
+    form = opportunity_form()
+    form["type"] = "INTERNSHIP"
+    form["duration"] = "3 months"
+
+    success, message = OpportunityController.save_opportunity(
+        company.company_id,
+        form
+    )
+
+    assert success is True
+
+    internship = Opportunity.query.first()
+
+    assert internship.type.name == "INTERNSHIP"
+    assert internship.duration == "3 months"
+
+
+def test_internship_requires_duration(company, category):
+    form = opportunity_form()
+    form["type"] = "INTERNSHIP"
+    form["duration"] = ""
+
+    success, message = OpportunityController.save_opportunity(
+        company.company_id,
+        form
+    )
+
+    assert success is False
+    assert "Duration" in message
+
+
+def test_opportunity_requires_deadline(company, category):
+    form = opportunity_form()
+    form["deadline"] = ""
+
+    success, message = OpportunityController.save_opportunity(
+        company.company_id,
+        form
+    )
+
+    assert success is False
+    assert "Deadline" in message
+
+
+def test_opportunity_requires_requirements(company, category):
+    form = opportunity_form()
+    form["requirements"] = ""
+
+    success, message = OpportunityController.save_opportunity(
+        company.company_id,
+        form
+    )
+
+    assert success is False
+    assert "Requirements" in message
+
+
+def test_job_requires_description(company, category):
+    form = opportunity_form()
+    form["description"] = ""
+
+    success, message = OpportunityController.save_opportunity(
+        company.company_id,
+        form
+    )
+
+    assert success is False
+    assert "Description" in message
+
+
+def test_job_does_not_store_duration(company, category):
+    form = opportunity_form()
+    form["duration"] = "3 months"
+
+    success, message = OpportunityController.save_opportunity(
+        company.company_id,
+        form
+    )
+
+    assert success is True
+
+    job = Opportunity.query.first()
+
+    assert job.type.name == "JOB"
+    assert job.duration is None

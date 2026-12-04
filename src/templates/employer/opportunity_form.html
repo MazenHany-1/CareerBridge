@@ -23,11 +23,21 @@
         required
     >
 
-    <label>Description</label>
-    <textarea name="description" rows="5">{{ opportunity.description if opportunity else '' }}</textarea>
+    <div id="description-group">
+        <label>Description</label>
+        <textarea
+            name="description"
+            id="description"
+            rows="5"
+        >{{ opportunity.description if opportunity else '' }}</textarea>
+    </div>
 
     <label>Requirements</label>
-    <textarea name="requirements" rows="5">{{ opportunity.requirements if opportunity else '' }}</textarea>
+    <textarea
+        name="requirements"
+        rows="5"
+        required
+    >{{ opportunity.requirements if opportunity else '' }}</textarea>
 
     <label>Location</label>
     <input
@@ -37,7 +47,7 @@
     >
 
     <label>Opportunity Type</label>
-    <select name="type" required>
+    <select name="type" id="opportunity-type" required>
         <option value="">Select Type</option>
 
         {% for item in opportunity_types %}
@@ -64,18 +74,22 @@
         {% endfor %}
     </select>
 
-    <label>Duration</label>
-    <input
-        type="text"
-        name="duration"
-        value="{{ opportunity.duration if opportunity else '' }}"
-    >
+    <div id="duration-group">
+        <label>Duration</label>
+        <input
+            type="text"
+            name="duration"
+            id="duration"
+            value="{{ opportunity.duration if opportunity else '' }}"
+        >
+    </div>
 
     <label>Deadline</label>
     <input
         type="date"
         name="deadline"
         value="{{ opportunity.deadline.isoformat() if opportunity and opportunity.deadline else '' }}"
+        required
     >
 
     <button type="submit">
@@ -83,7 +97,31 @@
     </button>
 
     <a href="{{ url_for('opportunity.manage') }}">Cancel</a>
-
 </form>
+
+<script>
+    const typeSelect = document.getElementById("opportunity-type");
+    const durationInput = document.getElementById("duration");
+    const durationGroup = document.getElementById("duration-group");
+    const descriptionInput = document.getElementById("description");
+    const descriptionGroup = document.getElementById("description-group");
+
+    function updateFields() {
+        const selectedType = typeSelect.value;
+
+        const isInternship = selectedType === "INTERNSHIP";
+        const isJob = selectedType === "JOB";
+
+        durationInput.required = isInternship;
+        durationGroup.style.display = isInternship ? "block" : "none";
+
+        descriptionInput.required = isJob;
+        descriptionGroup.style.display = isJob ? "block" : "none";
+    }
+
+    typeSelect.addEventListener("change", updateFields);
+
+    updateFields();
+</script>
 
 {% endblock %}
