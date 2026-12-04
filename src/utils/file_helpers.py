@@ -1,15 +1,22 @@
+
 import os
+import uuid
 import zipfile
 
 from werkzeug.utils import secure_filename
 
 
 ALLOWED_EXTENSIONS = {"pdf", "docx"}
+ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 MAX_FILE_SIZE = 5 * 1024 * 1024
+
+UPLOAD_FOLDER = os.path.join(
+    os.path.dirname(os.path.dirname(__file__)),
+    "uploads"
+)
 
 
 def is_allowed_file(filename):
-    """Check whether the file has an allowed extension."""
     if not filename or "." not in filename:
         return False
 
@@ -18,7 +25,6 @@ def is_allowed_file(filename):
 
 
 def validate_file(file):
-    """Validate the uploaded CV file."""
     if file is None or not file.filename:
         return False, "Please select a file."
 
@@ -64,5 +70,31 @@ def validate_file(file):
 
 
 def get_safe_filename(filename):
-    """Return a safe version of the uploaded filename."""
     return secure_filename(filename)
+
+
+def allowed_file(filename):
+    return (
+        bool(filename)
+        and "." in filename
+        and filename.rsplit(".", 1)[1].lower()
+        in ALLOWED_IMAGE_EXTENSIONS
+    )
+
+
+def save_uploaded_image(file):
+    if not file or not file.filename:
+        return None
+
+    if not allowed_file(file.filename):
+        raise ValueError("Invalid image format.")
+
+    os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+    original_name = secure_filename(file.filename)
+    extension = original_name.rsplit(".", 1)[1].lower()
+
+    filename = f"{uuid.uuid4().hex}.{extension}"
+    file.save(os.path.join(UPLOAD_FOLDER, filename))
+
+    return filename

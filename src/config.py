@@ -4,15 +4,29 @@ from urllib.parse import quote_plus
 
 from dotenv import load_dotenv
 
-# Load environment variables from the project's .env file
-BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+BASE_DIR = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..")
+)
+
 load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 
 class Config:
-    SECRET_KEY = os.getenv("SECRET_KEY", "dev-key-change-before-deployment")
-    UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", os.path.join(BASE_DIR, "src", "uploads"))
-    MAX_CONTENT_LENGTH = int(os.getenv("MAX_CONTENT_LENGTH", 5 * 1024 * 1024))
+    SECRET_KEY = os.getenv("SECRET_KEY")
+
+    if not SECRET_KEY:
+        raise RuntimeError(
+            "SECRET_KEY is missing. Set it in your .env file."
+        )
+
+    UPLOAD_FOLDER = os.getenv(
+        "UPLOAD_FOLDER",
+        os.path.join(BASE_DIR, "src", "uploads")
+    )
+
+    MAX_CONTENT_LENGTH = int(
+        os.getenv("MAX_CONTENT_LENGTH", 5 * 1024 * 1024)
+    )
 
     DB_HOST = os.getenv("DB_HOST", "127.0.0.1")
     DB_PORT = os.getenv("DB_PORT", "3306")
