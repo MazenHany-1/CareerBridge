@@ -9,6 +9,7 @@ from src.models.enums import UserRole
 
 from src.views.cv_views import cv_bp
 from src.views.opportunity_views import opportunity_bp
+from src.views.application_views import application_bp
 
 
 @pytest.fixture
@@ -35,6 +36,7 @@ def app(tmp_path):
 
     app.register_blueprint(cv_bp)
     app.register_blueprint(opportunity_bp)
+    app.register_blueprint(application_bp)
 
     with app.app_context():
         db.create_all()

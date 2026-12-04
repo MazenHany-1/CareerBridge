@@ -22,3 +22,7 @@ class CV(db.Model):
         "StudentProfile",
         back_populates="cv"
     )
+    applications = db.relationship(
+        "Application",
+        back_populates="cv"
+    )
