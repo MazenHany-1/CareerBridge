@@ -211,6 +211,7 @@ def test_student_cannot_withdraw_another_students_application(
     assert message == "Application not found."
     assert application.status == ApplicationStatus.SUBMITTED
 
+
 def test_opportunity_search_route(app, opportunity):
     client = app.test_client()
 
@@ -224,7 +225,7 @@ def test_opportunity_details_route(app, student, opportunity):
     client = app.test_client()
 
     with client.session_transaction() as session:
-        session["student_id"] = student.student_id
+        session["user_id"] = student.user_id
 
     response = client.get(
         f"/student/opportunities/{opportunity.opportunity_id}"
@@ -247,7 +248,7 @@ def test_my_applications_route(app, student):
     client = app.test_client()
 
     with client.session_transaction() as session:
-        session["student_id"] = student.student_id
+        session["user_id"] = student.user_id
 
     response = client.get("/student/applications")
 
@@ -259,7 +260,7 @@ def test_apply_route(app, student, student_cv, opportunity):
     client = app.test_client()
 
     with client.session_transaction() as session:
-        session["student_id"] = student.student_id
+        session["user_id"] = student.user_id
 
     response = client.post(
         f"/student/opportunities/{opportunity.opportunity_id}/apply",
@@ -282,7 +283,7 @@ def test_withdraw_route(app, student, student_cv, opportunity):
     client = app.test_client()
 
     with client.session_transaction() as session:
-        session["student_id"] = student.student_id
+        session["user_id"] = student.user_id
 
     ApplicationController.submit_application(
         student.student_id,
