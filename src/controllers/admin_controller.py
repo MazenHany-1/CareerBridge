@@ -1,7 +1,5 @@
-
-from flask import render_template, redirect, url_for, flash
+from flask import render_template, redirect, url_for, flash, abort
 from sqlalchemy.exc import SQLAlchemyError
-
 from src.extensions import db
 
 from src.models.employer_profile import EmployerProfile
@@ -24,9 +22,7 @@ class AdminController:
     def dashboard():
         return render_template("admin/dashboard.html")
 
-    # ==================================
     # EMPLOYER APPROVAL
-    # ==================================
 
     @staticmethod
     def employers():
@@ -45,7 +41,10 @@ class AdminController:
     @staticmethod
     def approve_employer(company_id):
 
-        company = EmployerProfile.query.get_or_404(company_id)
+        company = db.session.get(EmployerProfile, company_id)
+
+        if not company:
+            abort(404)
 
         if company.verification_status != VerificationStatus.PENDING:
             flash("This company has already been reviewed.", "error")
@@ -67,17 +66,17 @@ class AdminController:
 
         except SQLAlchemyError:
             db.session.rollback()
-            flash(
-                "An error occurred while approving the company.",
-                "error"
-            )
+            flash("An error occurred while approving the company.", "error")
 
         return redirect(url_for("admin.employers"))
 
     @staticmethod
     def reject_employer(company_id):
 
-        company = EmployerProfile.query.get_or_404(company_id)
+        company = db.session.get(EmployerProfile, company_id)
+
+        if not company:
+            abort(404)
 
         if company.verification_status != VerificationStatus.PENDING:
             flash("This company has already been reviewed.", "error")
@@ -99,16 +98,11 @@ class AdminController:
 
         except SQLAlchemyError:
             db.session.rollback()
-            flash(
-                "An error occurred while rejecting the company.",
-                "error"
-            )
+            flash("An error occurred while rejecting the company.", "error")
 
         return redirect(url_for("admin.employers"))
 
-    # ==================================
     # ADMIN MANAGEMENT
-    # ==================================
 
     @staticmethod
     def management():
@@ -141,16 +135,16 @@ class AdminController:
             skills=skills
         )
 
-    # ==================================
     # SUSPEND / ACTIVATE USER ACCOUNTS
-    # ==================================
 
     @staticmethod
     def toggle_user_status(user_id):
 
-        user = User.query.get_or_404(user_id)
+        user = db.session.get(User, user_id)
 
-        # Only students and employers can be managed
+        if not user:
+            abort(404)
+
         if user.role not in [
             UserRole.STUDENT,
             UserRole.EMPLOYER
@@ -158,31 +152,26 @@ class AdminController:
             flash("This account cannot be managed here.", "error")
             return redirect(url_for("admin.management"))
 
+        if user.account_status not in [
+            AccountStatus.ACTIVE,
+            AccountStatus.SUSPENDED
+        ]:
+            flash("Invalid account status.", "error")
+            return redirect(url_for("admin.management"))
+
         try:
-
             if user.account_status == AccountStatus.ACTIVE:
-
                 user.account_status = AccountStatus.SUSPENDED
                 message = "Account suspended successfully!"
-
             else:
-
                 user.account_status = AccountStatus.ACTIVE
                 message = "Account activated successfully!"
 
             db.session.commit()
-
             flash(message, "success")
 
         except SQLAlchemyError:
-
             db.session.rollback()
-
-            flash(
-                "An error occurred while updating the account.",
-                "error"
-            )
+            flash("An error occurred while updating the account.", "error")
 
         return redirect(url_for("admin.management"))
-
-

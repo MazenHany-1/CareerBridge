@@ -10,3 +10,4 @@ with app.app_context():
 
     for table in db.metadata.sorted_tables:
         print(table.name)
+

@@ -7,25 +7,65 @@ from src.models.application import Application
 from src.models.opportunity import Opportunity
 from src.models.employer_profile import EmployerProfile
 from src.models.notification import Notification
-from src.models.enums import ApplicationStatus, NotificationType
+from src.models.enums import (
+    ApplicationStatus,
+    NotificationType,
+    VerificationStatus,
+    UserRole
+)
 
 
 class ApplicationController:
 
     @staticmethod
     def my_applications():
-        return render_template("student/my_applications.html")
+
+        user_id = session.get("user_id")
+
+        if not user_id:
+            return redirect(url_for("auth.login"))
+
+        if session.get("role") != UserRole.STUDENT.value:
+            flash("You are not authorized to access this page.", "error")
+            return redirect(url_for("auth.login"))
+
+        applications = (
+            Application.query
+            .join(Application.student)
+            .filter(Application.student.has(user_id=user_id))
+            .order_by(Application.submitted_at.desc())
+            .all()
+        )
+
+        return render_template(
+            "student/my_applications.html",
+            applications=applications
+        )
 
     @staticmethod
     def applicants():
 
+        user_id = session.get("user_id")
+
+        if not user_id:
+            return redirect(url_for("auth.login"))
+
+        if session.get("role") != UserRole.EMPLOYER.value:
+            flash("You are not authorized to access this page.", "error")
+            return redirect(url_for("auth.login"))
+
+        company = EmployerProfile.query.filter_by(
+            user_id=user_id
+        ).first_or_404()
+
+        if company.verification_status != VerificationStatus.APPROVED:
+            flash("Your company account is awaiting approval.", "error")
+            return redirect(url_for("employer.dashboard"))
+
         applications = (
             Application.query
             .join(Opportunity)
-            .join(EmployerProfile)
-            .filter(
-                EmployerProfile.user_id == session["user_id"]
-            )
+            .filter(Opportunity.company_id == company.company_id)
             .order_by(Application.submitted_at.desc())
             .all()
         )
@@ -38,13 +78,29 @@ class ApplicationController:
     @staticmethod
     def update_application(application_id, decision):
 
+        user_id = session.get("user_id")
+
+        if not user_id:
+            return redirect(url_for("auth.login"))
+
+        if session.get("role") != UserRole.EMPLOYER.value:
+            flash("You are not authorized to perform this action.", "error")
+            return redirect(url_for("auth.login"))
+
+        company = EmployerProfile.query.filter_by(
+            user_id=user_id
+        ).first_or_404()
+
+        if company.verification_status != VerificationStatus.APPROVED:
+            flash("Your company account is awaiting approval.", "error")
+            return redirect(url_for("employer.dashboard"))
+
         application = (
             Application.query
             .join(Opportunity)
-            .join(EmployerProfile)
             .filter(
                 Application.application_id == application_id,
-                EmployerProfile.user_id == session["user_id"]
+                Opportunity.company_id == company.company_id
             )
             .first_or_404()
         )
@@ -80,10 +136,7 @@ class ApplicationController:
             db.session.add(notification)
             db.session.commit()
 
-            flash(
-                "Application updated successfully!",
-                "success"
-            )
+            flash("Application updated successfully!", "success")
 
         except SQLAlchemyError:
             db.session.rollback()

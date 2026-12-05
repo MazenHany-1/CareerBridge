@@ -15,12 +15,13 @@ def login_required(view):
     return wrapped_view
 
 
+
 def role_required(*allowed_roles):
     def decorator(view):
         @wraps(view)
         def wrapped_view(*args, **kwargs):
 
-            if "user_id" not in session:
+            if not session.get("user_id"):
                 flash("Please log in first.", "error")
                 return redirect(url_for("auth.login"))
 

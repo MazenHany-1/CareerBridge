@@ -1,7 +1,5 @@
 {% extends "base.html" %}
-
 {% block title %}Register | CareerBridge{% endblock %}
-
 {% block content %}
 <h1>Create Your Account</h1>
 
@@ -17,13 +15,12 @@
             autocomplete="name"
         >
     </div>
-    <div>
+    <div id="company-field" style="display: none;">
     <label for="company_name">Company Name (for companies)</label>
     <input
         type="text"
         id="company_name"
         name="company_name"
-        autocomplete="organization"
     >
 </div>
 
@@ -77,4 +74,23 @@
     Already have an account?
     <a href="{{ url_for('auth.login') }}">Login</a>
 </p>
+<script>
+    const roleSelect = document.getElementById("role");
+    const companyField = document.getElementById("company-field");
+    const companyInput = document.getElementById("company_name");
+
+    function toggleCompanyField() {
+        if (roleSelect.value === "EMPLOYER") {
+            companyField.style.display = "block";
+            companyInput.required = true;
+        } else {
+            companyField.style.display = "none";
+            companyInput.required = false;
+            companyInput.value = "";
+        }
+    }
+
+    roleSelect.addEventListener("change", toggleCompanyField);
+    toggleCompanyField();
+</script>
 {% endblock %}

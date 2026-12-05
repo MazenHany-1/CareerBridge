@@ -1,14 +1,11 @@
-
 {% extends "base.html" %}
-
 {% block title %}Student Profile | CareerBridge{% endblock %}
-
 {% block content %}
+
 <h1>Student Profile</h1>
 <p>View and update your academic information.</p>
 
 <form method="POST" action="{{ url_for('student.profile') }}">
-
     <div>
         <label for="university">University</label>
         <input

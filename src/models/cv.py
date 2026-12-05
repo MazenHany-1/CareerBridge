@@ -15,7 +15,7 @@ class CV(db.Model):
     file_name = db.Column(db.String(255), nullable=False)
     file_path = db.Column(db.String(255), nullable=False)
     file_type = db.Column(db.String(20), nullable=False)
-    file_size = db.Column(db.Float, nullable=False)
+    file_size = db.Column(db.Integer, nullable=False)
     uploaded_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
     student = db.relationship(
