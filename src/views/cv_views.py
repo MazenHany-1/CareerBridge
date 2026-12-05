@@ -7,12 +7,14 @@ from flask import (
     redirect,
     url_for,
     flash,
-    current_app,
     send_file,
     abort,
 )
 
-from src.controllers.cv_controller import CVController
+from src.controllers.cv_controller import (
+    CVController,
+    resolve_cv_path,
+)
 from src.utils.auth_helpers import get_current_student_id
 
 
@@ -30,30 +32,9 @@ def _send_current_cv(as_attachment=False):
     if cv is None:
         abort(404)
 
-    project_root = os.path.abspath(
-        os.path.join(current_app.root_path, "..")
-    )
+    file_path = resolve_cv_path(cv.file_path)
 
-    upload_folder = current_app.config["UPLOAD_FOLDER"]
-
-    if not os.path.isabs(upload_folder):
-        upload_folder = os.path.join(project_root, upload_folder)
-
-    upload_folder = os.path.realpath(upload_folder)
-
-    file_path = cv.file_path
-
-    if not os.path.isabs(file_path):
-        file_path = os.path.join(project_root, file_path)
-
-    file_path = os.path.realpath(file_path)
-
-    try:
-        if os.path.commonpath(
-            [upload_folder, file_path]
-        ) != upload_folder:
-            abort(404)
-    except ValueError:
+    if file_path is None:
         abort(404)
 
     extension = os.path.splitext(file_path)[1].lower()
