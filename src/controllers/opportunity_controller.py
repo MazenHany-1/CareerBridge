@@ -1,4 +1,3 @@
-cat > src/controllers/opportunity_controller.py <<'PY'
 from datetime import date, datetime
 
 from flask import render_template
@@ -8,7 +7,6 @@ from src.models.opportunity import Opportunity
 from src.models.category import Category
 from src.models.employer_profile import EmployerProfile
 from src.models.enums import OpportunityType, OpportunityStatus
-
 
 class OpportunityController:
 
@@ -197,4 +195,3 @@ class OpportunityController:
         except Exception:
             db.session.rollback()
             return False, "An error occurred while closing the opportunity."
-PY

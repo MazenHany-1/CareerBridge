@@ -1,3 +1,4 @@
+
 from flask import Blueprint, abort, flash, redirect, request, url_for
 
 from src.controllers.application_controller import ApplicationController
@@ -47,7 +48,7 @@ def apply(opportunity_id):
     flash(message, "success" if success else "error")
 
     if success:
-        return redirect(url_for("application.my_applications"))
+        return redirect("/student/applications")
 
     return redirect(
         url_for(
