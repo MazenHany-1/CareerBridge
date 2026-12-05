@@ -1,10 +1,92 @@
-from flask import render_template
+
+from flask import render_template, session, flash, redirect, url_for
+from sqlalchemy.exc import SQLAlchemyError
+
+from src.extensions import db
+from src.models.application import Application
+from src.models.opportunity import Opportunity
+from src.models.employer_profile import EmployerProfile
+from src.models.notification import Notification
+from src.models.enums import ApplicationStatus, NotificationType
+
 
 class ApplicationController:
+
     @staticmethod
     def my_applications():
         return render_template("student/my_applications.html")
 
     @staticmethod
     def applicants():
-        return render_template("employer/applicants.html")
+
+        applications = (
+            Application.query
+            .join(Opportunity)
+            .join(EmployerProfile)
+            .filter(
+                EmployerProfile.user_id == session["user_id"]
+            )
+            .order_by(Application.submitted_at.desc())
+            .all()
+        )
+
+        return render_template(
+            "employer/applicants.html",
+            applications=applications
+        )
+
+    @staticmethod
+    def update_application(application_id, decision):
+
+        application = (
+            Application.query
+            .join(Opportunity)
+            .join(EmployerProfile)
+            .filter(
+                Application.application_id == application_id,
+                EmployerProfile.user_id == session["user_id"]
+            )
+            .first_or_404()
+        )
+
+        if application.status not in [
+            ApplicationStatus.SUBMITTED,
+            ApplicationStatus.UNDER_REVIEW
+        ]:
+            flash("This application has already been reviewed.", "error")
+            return redirect(url_for("employer.applicants"))
+
+        if decision == "accept":
+            new_status = ApplicationStatus.ACCEPTED
+            message = "Your application has been accepted!"
+
+        elif decision == "reject":
+            new_status = ApplicationStatus.REJECTED
+            message = "Your application has been rejected."
+
+        else:
+            flash("Invalid application decision.", "error")
+            return redirect(url_for("employer.applicants"))
+
+        try:
+            application.status = new_status
+
+            notification = Notification(
+                user_id=application.student.user_id,
+                message=message,
+                notification_type=NotificationType.APPLICATION_UPDATE
+            )
+
+            db.session.add(notification)
+            db.session.commit()
+
+            flash(
+                "Application updated successfully!",
+                "success"
+            )
+
+        except SQLAlchemyError:
+            db.session.rollback()
+            flash("An error occurred while updating the application.", "error")
+
+        return redirect(url_for("employer.applicants"))

@@ -1,3 +1,87 @@
+
 {% extends "base.html" %}
+
 {% block title %}Manage Opportunities{% endblock %}
-{% block content %}<h1>Manage Opportunities</h1>{% endblock %}
+
+{% block content %}
+
+<h1>Manage Opportunities</h1>
+
+<h2>Create New Opportunity</h2>
+
+<form method="POST">
+
+    <label>Job Title:</label><br>
+    <input type="text" name="title" required><br><br>
+
+    <label>Description:</label><br>
+    <textarea name="description"></textarea><br><br>
+
+    <label>Requirements:</label><br>
+    <textarea name="requirements"></textarea><br><br>
+
+    <label>Category:</label><br>
+    <select name="category_id" required>
+        <option value="">Choose Category</option>
+
+        {% for category in categories %}
+        <option value="{{ category.category_id }}">
+            {{ category.category_name }}
+        </option>
+        {% endfor %}
+
+    </select><br><br>
+
+    <label>Opportunity Type:</label><br>
+    <select name="type" required>
+        <option value="">Choose Type</option>
+        <option value="JOB">Job</option>
+        <option value="INTERNSHIP">Internship</option>
+    </select><br><br>
+
+    <label>Location:</label><br>
+    <input type="text" name="location"><br><br>
+
+    <label>Duration:</label><br>
+    <input type="text" name="duration"><br><br>
+
+    <label>Application Deadline:</label><br>
+    <input type="date" name="deadline"><br><br>
+
+    <button type="submit">Create Opportunity</button>
+
+</form>
+
+<hr>
+
+<h2>My Opportunities</h2>
+
+{% if opportunities %}
+
+    {% for opportunity in opportunities %}
+
+        <div>
+            <h3>{{ opportunity.title }}</h3>
+
+            <p>Category: {{ opportunity.category.category_name }}</p>
+
+            <p>Type: {{ opportunity.type.value }}</p>
+
+            <p>Location: {{ opportunity.location or 'Not specified' }}</p>
+
+            <p>Deadline: {{ opportunity.deadline or 'Not specified' }}</p>
+
+            <p>Status: {{ opportunity.status.value }}</p>
+
+            <hr>
+        </div>
+
+    {% endfor %}
+
+{% else %}
+
+    <p>You haven't created any opportunities yet.</p>
+
+{% endif %}
+
+{% endblock %}
