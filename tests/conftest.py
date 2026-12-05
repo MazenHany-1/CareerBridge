@@ -5,8 +5,9 @@ from flask_wtf.csrf import CSRFProtect
 
 from src.extensions import db
 from src.models import User, StudentProfile, EmployerProfile, Category
-from src.models.enums import UserRole
+from src.models.enums import UserRole, VerificationStatus
 
+from src.views.auth_views import auth_bp
 from src.views.cv_views import cv_bp
 from src.views.opportunity_views import opportunity_bp
 
@@ -35,6 +36,7 @@ def app(tmp_path):
 
     app.register_blueprint(cv_bp)
     app.register_blueprint(opportunity_bp)
+    app.register_blueprint(auth_bp)
 
     with app.app_context():
         db.create_all()
@@ -75,6 +77,7 @@ def company(app):
     profile = EmployerProfile(
         user_id=user.user_id,
         company_name="Test Company",
+        verification_status=VerificationStatus.APPROVED,
     )
     db.session.add(profile)
     db.session.commit()
@@ -96,6 +99,7 @@ def other_company(app):
     profile = EmployerProfile(
         user_id=user.user_id,
         company_name="Other Company",
+        verification_status=VerificationStatus.APPROVED,
     )
     db.session.add(profile)
     db.session.commit()
