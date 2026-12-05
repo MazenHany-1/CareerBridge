@@ -1,25 +1,21 @@
+
 import os
 import uuid
 
 from flask import (
-    render_template, request, session,
-    flash, redirect, url_for
+    current_app,
+    render_template,
+    request,
+    session,
+    flash,
+    redirect,
+    url_for,
 )
-from werkzeug.utils import secure_filename
-from sqlalchemy.exc import SQLAlchemyError
 
 from src.extensions import db
 from src.models.cv import CV
 from src.models.student_profile import StudentProfile
-
-
-UPLOAD_FOLDER = os.path.join(
-    os.path.dirname(os.path.dirname(__file__)),
-    "uploads",
-    "cvs"
-)
-
-MAX_FILE_SIZE = 5 * 1024 * 1024  
+from src.utils.file_helpers import validate_file, get_safe_filename
 
 
 class CVController:
@@ -31,22 +27,24 @@ class CVController:
         if not user_id:
             return None
 
-        return StudentProfile.query.filter_by(
-            user_id=user_id
-        ).first()
+        return StudentProfile.query.filter_by(user_id=user_id).first()
 
     @staticmethod
-    def manage_cv():
+    def get_cv(student_id):
+        return CV.query.filter_by(student_id=student_id).first()
 
-        student = CVController.get_student()
+    @staticmethod
+    def manage_cv(student_id=None):
+        if student_id is None:
+            student = CVController.get_student()
 
-        if not student:
-            flash("Please log in with a student account.", "error")
-            return redirect(url_for("auth.login"))
+            if not student:
+                flash("Please log in with a student account.", "error")
+                return redirect(url_for("auth.login"))
 
-        cv = CV.query.filter_by(
-            student_id=student.student_id
-        ).first()
+            student_id = student.student_id
+
+        cv = CVController.get_cv(student_id)
 
         return render_template(
             "student/cv_management.html",
@@ -54,123 +52,193 @@ class CVController:
         )
 
     @staticmethod
-    def upload_cv():
+    def upload_cv(student_id=None, file=None):
+        # Support both the feature branch API and the main branch route.
+        session_mode = student_id is None
 
-        student = CVController.get_student()
+        if session_mode:
+            student = CVController.get_student()
 
-        if not student:
-            flash("Please log in with a student account.", "error")
-            return redirect(url_for("auth.login"))
+            if not student:
+                flash("Please log in with a student account.", "error")
+                return redirect(url_for("auth.login"))
 
-        file = request.files.get("cv_file")
+            student_id = student.student_id
+            file = request.files.get("cv_file")
+
+        else:
+            student = db.session.get(StudentProfile, student_id)
+
+            if student is None:
+                return False, "Student account was not found."
+
+        def fail(message):
+            if session_mode:
+                flash(message, "error")
+                return redirect(url_for("cv.manage_cv"))
+            return False, message
 
         if not file or not file.filename:
-            flash("Please select a CV file.", "error")
-            return redirect(url_for("cv.manage_cv"))
+            return fail("Please select a CV file.")
 
-        original_name = secure_filename(file.filename)
+        is_valid, message = validate_file(file)
+
+        if not is_valid:
+            return fail(message)
+
+        original_name = get_safe_filename(file.filename)
 
         if not original_name or "." not in original_name:
-            flash("Invalid file name.", "error")
-            return redirect(url_for("cv.manage_cv"))
+            return fail("Invalid filename.")
 
         extension = original_name.rsplit(".", 1)[1].lower()
 
-        if extension != "pdf":
-            flash("Only PDF files are allowed.", "error")
-            return redirect(url_for("cv.manage_cv"))
+        upload_folder = current_app.config["UPLOAD_FOLDER"]
 
-        file.stream.seek(0, os.SEEK_END)
-        file_size = file.stream.tell()
-        file.stream.seek(0)
+        if not os.path.isabs(upload_folder):
+            project_root = os.path.abspath(
+                os.path.join(current_app.root_path, "..")
+            )
+            upload_folder = os.path.join(project_root, upload_folder)
 
-        if file_size == 0 or file_size > MAX_FILE_SIZE:
-            flash("File must be between 1 byte and 5 MB.", "error")
-            return redirect(url_for("cv.manage_cv"))
+        upload_folder = os.path.realpath(upload_folder)
+        os.makedirs(upload_folder, exist_ok=True)
 
-        if file.stream.read(5) != b"%PDF-":
-            flash("The uploaded file is not a valid PDF.", "error")
-            return redirect(url_for("cv.manage_cv"))
+        stored_filename = f"{uuid.uuid4().hex}.{extension}"
+        file_path = os.path.join(upload_folder, stored_filename)
 
-        file.stream.seek(0)
-
-        os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-
-        filename = f"{uuid.uuid4().hex}.pdf"
-        file_path = os.path.join(UPLOAD_FOLDER, filename)
-
-        existing_cv = CV.query.filter_by(
-            student_id=student.student_id
-        ).first()
-
+        existing_cv = CVController.get_cv(student_id)
         old_file_path = existing_cv.file_path if existing_cv else None
+
+        project_root = os.path.abspath(
+            os.path.join(current_app.root_path, "..")
+        )
 
         try:
             file.save(file_path)
 
+            relative_path = os.path.relpath(file_path, project_root)
+            file_size = os.path.getsize(file_path)
+
             if existing_cv:
                 existing_cv.file_name = original_name
-                existing_cv.file_path = file_path
-                existing_cv.file_type = "pdf"
+                existing_cv.file_path = relative_path
+                existing_cv.file_type = extension
                 existing_cv.file_size = file_size
-
             else:
                 new_cv = CV(
-                    student_id=student.student_id,
+                    student_id=student_id,
                     file_name=original_name,
-                    file_path=file_path,
-                    file_type="pdf",
+                    file_path=relative_path,
+                    file_type=extension,
                     file_size=file_size
                 )
                 db.session.add(new_cv)
 
             db.session.commit()
 
-            if old_file_path and os.path.isfile(old_file_path):
-                os.remove(old_file_path)
-
-            flash("CV uploaded successfully!", "success")
-
-        except (SQLAlchemyError, OSError):
+        except Exception:
             db.session.rollback()
 
-            if os.path.isfile(file_path):
-                os.remove(file_path)
+            try:
+                if os.path.isfile(file_path):
+                    os.remove(file_path)
+            except OSError:
+                current_app.logger.warning(
+                    "Could not remove uploaded file after failure.",
+                    exc_info=True
+                )
 
-            flash("An error occurred while uploading your CV.", "error")
+            current_app.logger.exception("CV upload failed")
+            return fail("An error occurred while uploading the CV.")
 
-        return redirect(url_for("cv.manage_cv"))
+        # Delete the previous file only after the database commit succeeds.
+        if old_file_path:
+            try:
+                old_absolute_path = old_file_path
+
+                if not os.path.isabs(old_absolute_path):
+                    old_absolute_path = os.path.join(
+                        project_root, old_absolute_path
+                    )
+
+                old_absolute_path = os.path.realpath(old_absolute_path)
+
+                if (
+                    os.path.commonpath(
+                        [upload_folder, old_absolute_path]
+                    ) == upload_folder
+                    and os.path.isfile(old_absolute_path)
+                    and old_absolute_path != file_path
+                ):
+                    os.remove(old_absolute_path)
+
+            except (OSError, ValueError):
+                current_app.logger.warning(
+                    "Could not delete the previous CV file.",
+                    exc_info=True
+                )
+
+        if session_mode:
+            flash("CV uploaded successfully!", "success")
+            return redirect(url_for("cv.manage_cv"))
+
+        return True, "CV uploaded successfully."
 
     @staticmethod
     def delete_cv():
-
         student = CVController.get_student()
 
         if not student:
             flash("Please log in with a student account.", "error")
             return redirect(url_for("auth.login"))
 
-        cv = CV.query.filter_by(
-            student_id=student.student_id
-        ).first()
+        cv = CVController.get_cv(student.student_id)
 
         if not cv:
             flash("No CV found to delete.", "error")
             return redirect(url_for("cv.manage_cv"))
 
         file_path = cv.file_path
+        project_root = os.path.abspath(
+            os.path.join(current_app.root_path, "..")
+        )
+        upload_folder = os.path.realpath(
+            current_app.config["UPLOAD_FOLDER"]
+        )
+
+        if not os.path.isabs(upload_folder):
+            upload_folder = os.path.realpath(
+                os.path.join(project_root, upload_folder)
+            )
 
         try:
             db.session.delete(cv)
             db.session.commit()
 
-            if file_path and os.path.isfile(file_path):
-                os.remove(file_path)
+            if file_path:
+                absolute_path = file_path
+
+                if not os.path.isabs(absolute_path):
+                    absolute_path = os.path.join(
+                        project_root, absolute_path
+                    )
+
+                absolute_path = os.path.realpath(absolute_path)
+
+                if (
+                    os.path.commonpath(
+                        [upload_folder, absolute_path]
+                    ) == upload_folder
+                    and os.path.isfile(absolute_path)
+                ):
+                    os.remove(absolute_path)
 
             flash("CV deleted successfully!", "success")
 
-        except (SQLAlchemyError, OSError):
+        except Exception:
             db.session.rollback()
+            current_app.logger.exception("CV deletion failed")
             flash("An error occurred while deleting your CV.", "error")
 
         return redirect(url_for("cv.manage_cv"))

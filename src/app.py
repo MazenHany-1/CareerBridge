@@ -1,3 +1,4 @@
+from flask_wtf.csrf import CSRFProtect
 from flask import Flask
 from sqlalchemy import text
 
@@ -19,6 +20,9 @@ def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
     app.config["MAX_CONTENT_LENGTH"]=5*1024*1024
+
+    csrf = CSRFProtect()
+    csrf.init_app(app)
 
     db.init_app(app)
 

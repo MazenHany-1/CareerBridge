@@ -1,27 +1,44 @@
+
 {% extends "base.html" %}
+
 {% block title %}Manage Opportunities{% endblock %}
+
 {% block content %}
 
 <h1>Manage Opportunities</h1>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        <p class="alert {{ category }}">{{ message }}</p>
+    {% endfor %}
+{% endwith %}
+
 <h2>Create New Opportunity</h2>
 
 <form method="POST">
+
+    <input
+        type="hidden"
+        name="csrf_token"
+        value="{{ csrf_token() }}"
+    >
+
     <label>Job Title:</label><br>
-    <input type="text" name="title" required><br><br>
+    <input type="text" name="title" maxlength="150" required><br><br>
 
     <label>Description:</label><br>
     <textarea name="description"></textarea><br><br>
 
     <label>Requirements:</label><br>
-    <textarea name="requirements"></textarea><br><br>
+    <textarea name="requirements" required></textarea><br><br>
 
     <label>Category:</label><br>
     <select name="category_id" required>
         <option value="">Choose Category</option>
         {% for category in categories %}
-        <option value="{{ category.category_id }}">
-            {{ category.category_name }}
-        </option>
+            <option value="{{ category.category_id }}">
+                {{ category.category_name }}
+            </option>
         {% endfor %}
     </select><br><br>
 
@@ -39,27 +56,89 @@
     <input type="text" name="duration"><br><br>
 
     <label>Application Deadline:</label><br>
-    <input type="date" name="deadline"><br><br>
+    <input type="date" name="deadline" required><br><br>
 
     <button type="submit">Create Opportunity</button>
+
 </form>
 
 <hr>
-<h2>My Opportunities</h2>
-{% if opportunities %}
-    {% for opportunity in opportunities %}
-        <div>
-            <h3>{{ opportunity.title }}</h3>
-            <p>Category: {{ opportunity.category.category_name }}</p>
-            <p>Type: {{ opportunity.type.value }}</p>
-            <p>Location: {{ opportunity.location or 'Not specified' }}</p>
-            <p>Deadline: {{ opportunity.deadline or 'Not specified' }}</p>
-            <p>Status: {{ opportunity.status.value }}</p>
-            <hr>
-        </div>
 
-    {% endfor %}
+<h2>My Opportunities</h2>
+
+{% if opportunities %}
+
+    <table>
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Type</th>
+                <th>Category</th>
+                <th>Location</th>
+                <th>Deadline</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for opportunity in opportunities %}
+                <tr>
+                    <td>{{ opportunity.title }}</td>
+
+                    <td>
+                        {{ opportunity.type.value if opportunity.type else "" }}
+                    </td>
+
+                    <td>
+                        {{ opportunity.category.category_name if opportunity.category else "N/A" }}
+                    </td>
+
+                    <td>{{ opportunity.location or "Not specified" }}</td>
+
+                    <td>{{ opportunity.deadline or "Not specified" }}</td>
+
+                    <td>
+                        {{ opportunity.status.value if opportunity.status else "" }}
+                    </td>
+
+                    <td>
+                        {% if opportunity.status and opportunity.status.value == "OPEN" %}
+
+                            <a href="{{ url_for(
+                                'opportunity.edit',
+                                opportunity_id=opportunity.opportunity_id
+                            ) }}">Edit</a>
+
+                            <form
+                                method="POST"
+                                action="{{ url_for(
+                                    'opportunity.close',
+                                    opportunity_id=opportunity.opportunity_id
+                                ) }}"
+                                style="display:inline"
+                                onsubmit="return confirm('Close this opportunity?');"
+                            >
+                                <input
+                                    type="hidden"
+                                    name="csrf_token"
+                                    value="{{ csrf_token() }}"
+                                >
+
+                                <button type="submit">Close</button>
+                            </form>
+
+                        {% else %}
+                            Closed
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
 {% else %}
     <p>You haven't created any opportunities yet.</p>
 {% endif %}
+
 {% endblock %}
