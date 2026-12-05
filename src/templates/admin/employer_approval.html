@@ -1,3 +1,104 @@
+
 {% extends "base.html" %}
+
 {% block title %}Employer Approval{% endblock %}
-{% block content %}<h1>Employer Approval</h1>{% endblock %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <h1>Employer Approval</h1>
+
+    <p>Review and manage company registration requests.</p>
+
+    <hr>
+
+    {% if companies %}
+
+        {% for company in companies %}
+
+            <div class="card mb-3 p-3">
+
+                <h3>{{ company.company_name }}</h3>
+
+                <p>
+                    <strong>Company ID:</strong>
+                    {{ company.company_id }}
+                </p>
+
+                <p>
+                    <strong>Email:</strong>
+                    {{ company.user.email }}
+                </p>
+
+                <p>
+                    <strong>Website:</strong>
+                    {{ company.website or "Not provided" }}
+                </p>
+
+                <p>
+                    <strong>Description:</strong>
+                    {{ company.description or "No description" }}
+                </p>
+
+                <p>
+                    <strong>Contact Info:</strong>
+                    {{ company.contact_info or "Not provided" }}
+                </p>
+
+                <p>
+                    <strong>Status:</strong>
+                    <span style="color: orange;">
+                        {{ company.verification_status.value }}
+                    </span>
+                </p>
+
+                <div style="display: flex; gap: 10px;">
+
+                    <form method="POST"
+                          action="{{ url_for('admin.approve_employer', company_id=company.company_id) }}">
+
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <button type="submit"
+                                onclick="return confirm('Are you sure you want to approve this company?')"
+                                style="background-color: green; color: white; padding: 8px 15px; border: none; cursor: pointer;">
+
+                            Approve
+
+                        </button>
+
+                    </form>
+
+                    <form method="POST"
+                          action="{{ url_for('admin.reject_employer', company_id=company.company_id) }}">
+
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <button type="submit"
+                                onclick="return confirm('Are you sure you want to reject this company?')"
+                                style="background-color: red; color: white; padding: 8px 15px; border: none; cursor: pointer;">
+
+                            Reject
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="alert alert-info">
+            There are no pending company registration requests.
+        </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}
