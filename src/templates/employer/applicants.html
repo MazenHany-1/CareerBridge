@@ -1,3 +1,79 @@
+
 {% extends "base.html" %}
+
 {% block title %}Applicants{% endblock %}
-{% block content %}<h1>Applicants</h1>{% endblock %}
+
+{% block content %}
+
+<h1>Applicants</h1>
+
+<p>Review applications submitted to your opportunities.</p>
+
+<hr>
+
+{% if applications %}
+
+    {% for application in applications %}
+
+        <div>
+            <h3>{{ application.student.user.name }}</h3>
+
+            <p>
+                <strong>Email:</strong>
+                {{ application.student.user.email }}
+            </p>
+
+            <p>
+                <strong>Opportunity:</strong>
+                {{ application.opportunity.title }}
+            </p>
+
+            <p>
+                <strong>Applied At:</strong>
+                {{ application.submitted_at }}
+            </p>
+
+            <p>
+                <strong>Status:</strong>
+                {{ application.status.name }}
+            </p>
+
+            <p>
+                <strong>Cover Letter:</strong>
+                {{ application.cover_letter or "No cover letter provided." }}
+            </p>
+
+            {% if application.status.name in
+                ['SUBMITTED', 'UNDER_REVIEW'] %}
+
+                <form method="POST"
+                      action="{{ url_for('employer.accept_application',
+                      application_id=application.application_id) }}">
+
+                    <button type="submit">Accept</button>
+
+                </form>
+
+                <form method="POST"
+                      action="{{ url_for('employer.reject_application',
+                      application_id=application.application_id) }}">
+
+                    <button type="submit">Reject</button>
+
+                </form>
+
+            {% endif %}
+
+        </div>
+
+        <hr>
+
+    {% endfor %}
+
+{% else %}
+
+    <p>No applications have been submitted yet.</p>
+
+{% endif %}
+
+{% endblock %}
