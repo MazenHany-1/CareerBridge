@@ -1,0 +1,87 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Applications | CareerBridge{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <h1>My Applications</h1>
+    <p>Track and manage all your submitted applications.</p>
+</div>
+
+{% if applications %}
+
+<div class="results-heading">
+    <h2>Your Applications</h2>
+    <p>{{ applications|length }} applications submitted</p>
+</div>
+
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>Opportunity</th>
+                <th>Type</th>
+                <th>Submitted</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for a in applications %}
+            <tr>
+                <td><strong>{{ a.opportunity.title }}</strong></td>
+
+                <td>
+                    {{ a.opportunity.type.value if a.opportunity.type else '' }}
+                </td>
+
+                <td>
+                    {{ a.submitted_at.strftime('%Y-%m-%d') if a.submitted_at else '-' }}
+                </td>
+
+                <td>
+                    <span class="status-badge">
+                        {{ a.status.value }}
+                    </span>
+                </td>
+
+                <td>
+                    {% if a.can_withdraw() %}
+                    <form method="POST"
+                          action="{{ url_for('application.withdraw', application_id=a.application_id) }}"
+                          class="withdraw-form">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <button type="submit" class="btn btn-danger">
+                            Withdraw
+                        </button>
+                    </form>
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% else %}
+
+<div class="empty-state">
+    <h3>No Applications Yet</h3>
+    <p>You have not applied to any opportunities yet.</p>
+    <a class="btn" href="{{ url_for('application.opportunity_search') }}">
+        Browse Opportunities
+    </a>
+</div>
+
+{% endif %}
+
+{% endblock %}

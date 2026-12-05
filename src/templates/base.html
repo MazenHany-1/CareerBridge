@@ -1,38 +1,47 @@
+
 <!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}CareerBridge{% endblock %}</title>
+
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
+
 <body>
     <header>
-    <a href="/">CareerBridge</a>
+        <a class="brand" href="/">CareerBridge</a>
 
-    {% if session.get("user_id") %}
-        <form method="POST" action="{{ url_for('auth.logout') }}">
-            <button type="submit">Logout</button>
-        </form>
-    {% else %}
-        <a href="{{ url_for('auth.login') }}">Login</a>
-        <a href="{{ url_for('auth.register') }}">Register</a>
-    {% endif %}
-</header>
-    <main>
+        {% if session.get("user_id") %}
+            {% if session.get("role") in ["STUDENT", "student"] %}
+                <a href="{{ url_for('application.opportunity_search') }}">Find Opportunities</a>
+                <a href="{{ url_for('application.my_applications') }}">My Applications</a>
+                <a href="{{ url_for('cv.manage_cv') }}">My CV</a>
 
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            {% for category, message in messages %}
-                <div class="alert {{ category }}">
-                    {{ message }}
-                </div>
-            {% endfor %}
+            {% elif session.get("role") in ["EMPLOYER", "employer"] %}
+                <a href="{{ url_for('opportunity.manage') }}">Manage Opportunities</a>
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('auth.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit">Logout</button>
+            </form>
+
+        {% else %}
+            <a href="{{ url_for('auth.login') }}">Login</a>
+            <a href="{{ url_for('auth.register') }}">Register</a>
         {% endif %}
-    {% endwith %}
+    </header>
 
-    {% block content %}{% endblock %}
+    <main>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="alert {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
 
-</main>
+        {% block content %}{% endblock %}
+    </main>
 </body>
 </html>

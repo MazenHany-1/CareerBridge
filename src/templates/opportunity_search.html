@@ -1,0 +1,105 @@
+
+{% extends "base.html" %}
+
+{% block title %}Search Opportunities | CareerBridge{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <h1>Search Opportunities</h1>
+    <p>Find jobs and internships that match your interests.</p>
+</div>
+
+<form method="get"
+      action="{{ url_for('application.opportunity_search') }}"
+      class="search-form">
+
+    <div class="search-field">
+        <label for="keyword">Keyword</label>
+        <input
+            type="text"
+            id="keyword"
+            name="q"
+            placeholder="Search by title or description"
+            value="{{ request.args.get('q', '') }}">
+    </div>
+
+    <div class="search-field">
+        <label for="type">Opportunity Type</label>
+        <select id="type" name="type">
+            <option value="">All types</option>
+            <option value="Job"
+                {% if request.args.get('type') == 'Job' %}selected{% endif %}>
+                Job
+            </option>
+            <option value="Internship"
+                {% if request.args.get('type') == 'Internship' %}selected{% endif %}>
+                Internship
+            </option>
+        </select>
+    </div>
+
+    <div class="search-field">
+        <label for="category">Category</label>
+        <select id="category" name="category">
+            <option value="">All categories</option>
+            {% for c in categories %}
+                <option value="{{ c.category_id }}"
+                    {% if request.args.get('category') == c.category_id|string %}selected{% endif %}>
+                    {{ c.category_name }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="search-field">
+        <label for="location">Location</label>
+        <input
+            type="text"
+            id="location"
+            name="location"
+            placeholder="Enter location"
+            value="{{ request.args.get('location', '') }}">
+    </div>
+
+    <button type="submit" class="btn">Search Opportunities</button>
+</form>
+
+<div class="results-heading">
+    <h2>Available Opportunities</h2>
+    <p>{{ opportunities|length }} opportunities found</p>
+</div>
+
+<div class="opportunities-list">
+    {% for o in opportunities %}
+        <div class="opportunity-card">
+
+            <h3>{{ o.title }}</h3>
+
+            <p>
+                <strong>Type:</strong> {{ o.type }}
+            </p>
+
+            <p>
+                <strong>Location:</strong> {{ o.location or 'Not specified' }}
+            </p>
+
+            <p>
+                <strong>Deadline:</strong> {{ o.deadline }}
+            </p>
+
+            <a class="btn"
+               href="{{ url_for('application.opportunity_details', opportunity_id=o.opportunity_id) }}">
+                View Details
+            </a>
+
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <h3>No opportunities found</h3>
+            <p>Try changing your search filters.</p>
+        </div>
+    {% endfor %}
+</div>
+
+{% endblock %}

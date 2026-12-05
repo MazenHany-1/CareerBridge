@@ -1,60 +1,41 @@
 {% extends "base.html" %}
 {% block title %}Register | CareerBridge{% endblock %}
 {% block content %}
+
 <h1>Create Your Account</h1>
 
 <form method="POST" action="{{ url_for('auth.register') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
     <div>
         <label for="name">Full Name</label>
-        <input
-            type="text"
-            id="name"
-            name="name"
-            required
-            autocomplete="name"
-        >
+        <input type="text" id="name" name="name"
+               required autocomplete="name">
     </div>
+
     <div id="company-field" style="display: none;">
-    <label for="company_name">Company Name (for companies)</label>
-    <input
-        type="text"
-        id="company_name"
-        name="company_name"
-    >
-</div>
+        <label for="company_name">Company Name (for companies)</label>
+        <input type="text" id="company_name" name="company_name"
+               autocomplete="organization">
+    </div>
 
     <div>
         <label for="email">Email Address</label>
-        <input
-            type="email"
-            id="email"
-            name="email"
-            required
-            autocomplete="email"
-        >
+        <input type="email" id="email" name="email"
+               required autocomplete="email">
     </div>
 
     <div>
         <label for="password">Password</label>
-        <input
-            type="password"
-            id="password"
-            name="password"
-            required
-            autocomplete="new-password"
-        >
+        <input type="password" id="password" name="password"
+               required autocomplete="new-password">
     </div>
 
     <div>
         <label for="confirm_password">Confirm Password</label>
-        <input
-            type="password"
-            id="confirm_password"
-            name="confirm_password"
-            required
-            autocomplete="new-password"
-        >
+        <input type="password" id="confirm_password"
+               name="confirm_password" required
+               autocomplete="new-password">
     </div>
 
     <div>
@@ -67,25 +48,24 @@
     </div>
 
     <button type="submit">Register</button>
-
 </form>
 
 <p>
     Already have an account?
     <a href="{{ url_for('auth.login') }}">Login</a>
 </p>
+
 <script>
     const roleSelect = document.getElementById("role");
     const companyField = document.getElementById("company-field");
     const companyInput = document.getElementById("company_name");
 
     function toggleCompanyField() {
-        if (roleSelect.value === "EMPLOYER") {
-            companyField.style.display = "block";
-            companyInput.required = true;
-        } else {
-            companyField.style.display = "none";
-            companyInput.required = false;
+        const isEmployer = roleSelect.value === "EMPLOYER";
+        companyField.style.display = isEmployer ? "block" : "none";
+        companyInput.required = isEmployer;
+
+        if (!isEmployer) {
             companyInput.value = "";
         }
     }
@@ -93,4 +73,5 @@
     roleSelect.addEventListener("change", toggleCompanyField);
     toggleCompanyField();
 </script>
+
 {% endblock %}

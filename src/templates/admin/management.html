@@ -1,6 +1,8 @@
 
 {% extends "base.html" %}
+
 {% block title %}Admin Management{% endblock %}
+
 {% block content %}
 
 <h1>Admin Management</h1>
@@ -8,6 +10,7 @@
 <hr>
 
 <!-- Students Management -->
+
 <h2>Students Management</h2>
 
 {% if students %}
@@ -34,6 +37,8 @@
 
             <form method="POST"
                   action="{{ url_for('admin.toggle_user_status', user_id=student.user_id) }}">
+
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                 {% if student.account_status.value == "ACTIVE" %}
 
@@ -95,6 +100,8 @@
 
             <form method="POST"
                   action="{{ url_for('admin.toggle_user_status', user_id=employer.user_id) }}">
+
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                 {% if employer.account_status.value == "ACTIVE" %}
 
@@ -164,4 +171,3 @@
 {% endfor %}
 
 {% endblock %}
-
