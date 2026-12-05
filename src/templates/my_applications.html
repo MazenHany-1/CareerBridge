@@ -1,22 +1,25 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>My Applications</title>
-</head>
-<body>
+{% extends "base.html" %}
 
+{% block title %}My Applications | CareerBridge{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
     <h1>My Applications</h1>
+    <p>Track and manage all your submitted applications.</p>
+</div>
 
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% for category, message in messages %}
-            <p class="{{ category }}">{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
+{% if applications %}
 
-    {% if applications %}
-        <table border="1" cellpadding="6">
+<div class="results-heading">
+    <h2>Your Applications</h2>
+    <p>{{ applications|length }} applications submitted</p>
+</div>
+
+<div class="table-container">
+    <table>
+        <thead>
             <tr>
                 <th>Opportunity</th>
                 <th>Type</th>
@@ -24,40 +27,61 @@
                 <th>Status</th>
                 <th>Action</th>
             </tr>
+        </thead>
 
+        <tbody>
             {% for a in applications %}
-                <tr>
-                    <td>{{ a.opportunity.title }}</td>
-                    <td>{{ a.opportunity.type.value if a.opportunity.type else '' }}</td>
-                    <td>{{ a.submitted_at.strftime('%Y-%m-%d') }}</td>
-                    <td>{{ a.status.value }}</td>
+            <tr>
+                <td><strong>{{ a.opportunity.title }}</strong></td>
 
-                    <td>
-                        {% if a.can_withdraw() %}
-                            <form method="post"
-                                  action="{{ url_for('application.withdraw', application_id=a.application_id) }}">
+                <td>
+                    {{ a.opportunity.type.value if a.opportunity.type else '' }}
+                </td>
 
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <td>
+                    {{ a.submitted_at.strftime('%Y-%m-%d') if a.submitted_at else '-' }}
+                </td>
 
-                                <button type="submit">Withdraw</button>
-                            </form>
-                        {% else %}
-                            -
-                        {% endif %}
-                    </td>
-                </tr>
+                <td>
+                    <span class="status-badge">
+                        {{ a.status.value }}
+                    </span>
+                </td>
+
+                <td>
+                    {% if a.can_withdraw() %}
+                    <form method="POST"
+                          action="{{ url_for('application.withdraw', application_id=a.application_id) }}"
+                          class="withdraw-form">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <button type="submit" class="btn btn-danger">
+                            Withdraw
+                        </button>
+                    </form>
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+            </tr>
             {% endfor %}
-        </table>
+        </tbody>
+    </table>
+</div>
 
-    {% else %}
-        <p>You have not applied to any opportunities yet.</p>
-    {% endif %}
+{% else %}
 
-    <p>
-        <a href="{{ url_for('application.opportunity_search') }}">
-            Browse opportunities
-        </a>
-    </p>
+<div class="empty-state">
+    <h3>No Applications Yet</h3>
+    <p>You have not applied to any opportunities yet.</p>
+    <a class="btn" href="{{ url_for('application.opportunity_search') }}">
+        Browse Opportunities
+    </a>
+</div>
 
-</body>
-</html>
+{% endif %}
+
+{% endblock %}

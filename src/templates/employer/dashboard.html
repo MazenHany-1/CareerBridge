@@ -1,3 +1,26 @@
+
 {% extends "base.html" %}
+
 {% block title %}Employer Dashboard{% endblock %}
-{% block content %}<h1>Employer Dashboard</h1>{% endblock %}
+
+{% block content %}
+
+<div class="page-actions">
+    <div>
+        <h1>Employer Dashboard</h1>
+        <p>Welcome to your CareerBridge employer dashboard.</p>
+        <p>Manage your opportunities and keep track of your listings.</p>
+    </div>
+</div>
+
+<div class="page-actions">
+    <a class="btn" href="{{ url_for('opportunity.manage') }}">
+        Manage Opportunities
+    </a>
+
+    <a class="btn btn-secondary" href="{{ url_for('opportunity.create') }}">
+        Create New Opportunity
+    </a>
+</div>
+
+{% endblock %}

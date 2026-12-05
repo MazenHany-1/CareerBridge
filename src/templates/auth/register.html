@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 
 {% block title %}Register | CareerBridge{% endblock %}
@@ -6,6 +7,8 @@
 <h1>Create Your Account</h1>
 
 <form method="POST" action="{{ url_for('auth.register') }}">
+
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
     <div>
         <label for="name">Full Name</label>
@@ -17,15 +20,16 @@
             autocomplete="name"
         >
     </div>
+
     <div>
-    <label for="company_name">Company Name (for companies)</label>
-    <input
-        type="text"
-        id="company_name"
-        name="company_name"
-        autocomplete="organization"
-    >
-</div>
+        <label for="company_name">Company Name (for companies)</label>
+        <input
+            type="text"
+            id="company_name"
+            name="company_name"
+            autocomplete="organization"
+        >
+    </div>
 
     <div>
         <label for="email">Email Address</label>

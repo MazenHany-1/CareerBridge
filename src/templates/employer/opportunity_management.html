@@ -1,24 +1,29 @@
 
 {% extends "base.html" %}
 
-{% block title %}Manage Opportunities{% endblock %}
+{% block title %}Manage Opportunities | CareerBridge{% endblock %}
 
 {% block content %}
 
-<h1>Manage Opportunities</h1>
+<div class="page-actions">
+    <div class="page-heading">
+        <h1>Manage Opportunities</h1>
+        <p>Create, edit, and manage your job and internship listings.</p>
+    </div>
 
-{% with messages = get_flashed_messages(with_categories=true) %}
-    {% for category, message in messages %}
-        <p class="alert {{ category }}">{{ message }}</p>
-    {% endfor %}
-{% endwith %}
-
-<a href="{{ url_for('opportunity.create') }}">
-    <button type="button">Create New Opportunity</button>
-</a>
+    <a class="btn" href="{{ url_for('opportunity.create') }}">
+        + Create New Opportunity
+    </a>
+</div>
 
 {% if opportunities %}
 
+<div class="results-heading">
+    <h2>Your Opportunities</h2>
+    <p>{{ opportunities|length }} opportunities</p>
+</div>
+
+<div class="table-container">
     <table>
         <thead>
             <tr>
@@ -33,48 +38,73 @@
 
         <tbody>
             {% for opportunity in opportunities %}
-                <tr>
-                    <td>{{ opportunity.title }}</td>
-                    <td>{{ opportunity.type.value if opportunity.type else "" }}</td>
-                    <td>{{ opportunity.category.category_name if opportunity.category else "N/A" }}</td>
-                    <td>{{ opportunity.deadline or "Not specified" }}</td>
-                    <td>{{ opportunity.status.value if opportunity.status else "" }}</td>
+            <tr>
+                <td><strong>{{ opportunity.title }}</strong></td>
 
-                    <td>
-                        {% if opportunity.status and opportunity.status.value == "OPEN" %}
-                            <a href="{{ url_for(
-                                'opportunity.edit',
-                                opportunity_id=opportunity.opportunity_id
-                            ) }}">Edit</a>
+                <td>
+                    {{ opportunity.type.value if opportunity.type else "-" }}
+                </td>
 
-                            <form
-                                method="POST"
-                                action="{{ url_for(
-                                    'opportunity.close',
-                                    opportunity_id=opportunity.opportunity_id
-                                ) }}"
-                                style="display:inline"
-                                onsubmit="return confirm('Close this opportunity?');"
-                            >
-                                <input
-                                    type="hidden"
-                                    name="csrf_token"
-                                    value="{{ csrf_token() }}"
-                                >
+                <td>
+                    {{ opportunity.category.category_name if opportunity.category else "N/A" }}
+                </td>
 
-                                <button type="submit">Close</button>
-                            </form>
-                        {% else %}
-                            Closed
-                        {% endif %}
-                    </td>
-                </tr>
+                <td>
+                    {{ opportunity.deadline or "Not specified" }}
+                </td>
+
+                <td>
+                    {% if opportunity.status and opportunity.status.value == "OPEN" %}
+                        <span class="status status-open">Open</span>
+                    {% else %}
+                        <span class="status status-closed">Closed</span>
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% if opportunity.status and opportunity.status.value == "OPEN" %}
+
+                    <div class="action-buttons">
+                        <a class="btn btn-secondary"
+                           href="{{ url_for('opportunity.edit', opportunity_id=opportunity.opportunity_id) }}">
+                            Edit
+                        </a>
+
+                        <form method="POST"
+                              action="{{ url_for('opportunity.close', opportunity_id=opportunity.opportunity_id) }}"
+                              onsubmit="return confirm('Are you sure you want to close this opportunity?');">
+
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token() }}">
+
+                            <button type="submit" class="btn btn-danger">
+                                Close
+                            </button>
+                        </form>
+                    </div>
+
+                    {% else %}
+                        <span class="text-muted">No actions available</span>
+                    {% endif %}
+                </td>
+            </tr>
             {% endfor %}
         </tbody>
     </table>
+</div>
 
 {% else %}
+
+<div class="empty-state">
+    <h3>No Opportunities Yet</h3>
     <p>You haven't created any opportunities yet.</p>
+
+    <a class="btn" href="{{ url_for('opportunity.create') }}">
+        Create Your First Opportunity
+    </a>
+</div>
+
 {% endif %}
 
 {% endblock %}

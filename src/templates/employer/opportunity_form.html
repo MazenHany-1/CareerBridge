@@ -2,51 +2,68 @@
 {% extends "base.html" %}
 
 {% block title %}
-    {% if opportunity %}Edit Opportunity{% else %}Create Opportunity{% endif %}
+    {% if opportunity %}Edit Opportunity{% else %}Create Opportunity{% endif %} | CareerBridge
 {% endblock %}
 
 {% block content %}
 
-<h1>
-    {% if opportunity %}Edit Opportunity{% else %}Create Opportunity{% endif %}
-</h1>
+<div class="page-heading">
+    <h1>
+        {% if opportunity %}Edit Opportunity{% else %}Create Opportunity{% endif %}
+    </h1>
+    <p>
+        {% if opportunity %}
+            Update the details of your opportunity.
+        {% else %}
+            Add a new job or internship opportunity for students.
+        {% endif %}
+    </p>
+</div>
 
-<form method="POST">
+<form method="POST" class="opportunity-form">
+
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-    <label>Title</label>
+    <label for="title">Opportunity Title</label>
     <input
         type="text"
+        id="title"
         name="title"
         maxlength="150"
+        placeholder="Enter opportunity title"
         value="{{ opportunity.title if opportunity else '' }}"
         required
     >
 
     <div id="description-group">
-        <label>Description</label>
+        <label for="description">Description</label>
         <textarea
             name="description"
             id="description"
             rows="5"
+            placeholder="Describe the opportunity..."
         >{{ opportunity.description if opportunity else '' }}</textarea>
     </div>
 
-    <label>Requirements</label>
+    <label for="requirements">Requirements</label>
     <textarea
         name="requirements"
+        id="requirements"
         rows="5"
+        placeholder="Enter the required skills and qualifications"
         required
     >{{ opportunity.requirements if opportunity else '' }}</textarea>
 
-    <label>Location</label>
+    <label for="location">Location</label>
     <input
         type="text"
+        id="location"
         name="location"
+        placeholder="Enter location"
         value="{{ opportunity.location if opportunity else '' }}"
     >
 
-    <label>Opportunity Type</label>
+    <label for="opportunity-type">Opportunity Type</label>
     <select name="type" id="opportunity-type" required>
         <option value="">Select Type</option>
 
@@ -60,8 +77,8 @@
         {% endfor %}
     </select>
 
-    <label>Category</label>
-    <select name="category_id" required>
+    <label for="category">Category</label>
+    <select name="category_id" id="category" required>
         <option value="">Select Category</option>
 
         {% for category in categories %}
@@ -75,28 +92,36 @@
     </select>
 
     <div id="duration-group">
-        <label>Duration</label>
+        <label for="duration">Duration</label>
         <input
             type="text"
             name="duration"
             id="duration"
+            placeholder="Example: 3 months"
             value="{{ opportunity.duration if opportunity else '' }}"
         >
     </div>
 
-    <label>Deadline</label>
+    <label for="deadline">Application Deadline</label>
     <input
         type="date"
+        id="deadline"
         name="deadline"
         value="{{ opportunity.deadline.isoformat() if opportunity and opportunity.deadline else '' }}"
         required
     >
 
-    <button type="submit">
-        {% if opportunity %}Save Changes{% else %}Create Opportunity{% endif %}
-    </button>
+    <div class="form-actions">
+        <button type="submit" class="btn">
+            {% if opportunity %}Save Changes{% else %}Create Opportunity{% endif %}
+        </button>
 
-    <a href="{{ url_for('opportunity.manage') }}">Cancel</a>
+        <a class="btn btn-secondary"
+           href="{{ url_for('opportunity.manage') }}">
+            Cancel
+        </a>
+    </div>
+
 </form>
 
 <script>
@@ -120,7 +145,6 @@
     }
 
     typeSelect.addEventListener("change", updateFields);
-
     updateFields();
 </script>
 
