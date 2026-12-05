@@ -1,4 +1,7 @@
-from flask import render_template
+
+from flask import render_template, request, session, flash, redirect, url_for
+from src.extensions import db
+from src.models.student_profile import StudentProfile
 
 class StudentProfileController:
     @staticmethod
@@ -7,4 +10,48 @@ class StudentProfileController:
 
     @staticmethod
     def profile():
-        return render_template("student/profile.html")
+        user_id = session.get("user_id")
+
+        student_profile = StudentProfile.query.filter_by(
+            user_id=user_id
+        ).first()
+
+        if not student_profile:
+            flash("Student profile not found.", "error")
+            return redirect(url_for("student.dashboard"))
+
+        if request.method == "POST":
+            university = request.form.get("university", "").strip()
+            major = request.form.get("major", "").strip()
+            graduation_year = request.form.get("graduation_year", "").strip()
+
+            if graduation_year:
+                try:
+                    graduation_year = int(graduation_year)
+                    if graduation_year < 2000 or graduation_year > 2100:
+                        raise ValueError
+                except ValueError:
+                    flash("Please enter a valid graduation year.", "error")
+                    return render_template(
+                        "student/profile.html",
+                        student_profile=student_profile
+                    )
+            else:
+                graduation_year = None
+
+            student_profile.university = university or None
+            student_profile.major = major or None
+            student_profile.graduation_year = graduation_year
+
+            try:
+                db.session.commit()
+                flash("Profile updated successfully!", "success")
+                return redirect(url_for("student.profile"))
+            except Exception:
+                db.session.rollback()
+                flash("Something went wrong. Please try again.", "error")
+
+        return render_template(
+            "student/profile.html",
+            student_profile=student_profile
+        )

@@ -18,25 +18,25 @@ opportunity_bp = Blueprint(
 )
 
 
-# Member 3: Search
+# Member 3: Search opportunities
 @opportunity_bp.route("/")
 def search():
     return OpportunityController.search()
 
 
-# Member 3: Details
+# Member 3: View opportunity details
 @opportunity_bp.route("/<int:opportunity_id>")
 def details(opportunity_id):
     return OpportunityController.details(opportunity_id)
 
 
 # Member 2: Manage opportunities
-@opportunity_bp.route("/manage")
+@opportunity_bp.route("/manage", methods=["GET", "POST"])
 def manage():
     company_id = get_current_company_id()
 
     if company_id is None:
-        return "Employer login integration is required.", 401
+        return "Approved employer login is required.", 401
 
     return OpportunityController.manage(company_id)
 
@@ -47,7 +47,7 @@ def create():
     company_id = get_current_company_id()
 
     if company_id is None:
-        return "Employer login integration is required.", 401
+        return "Approved employer login is required.", 401
 
     if request.method == "POST":
         success, message = OpportunityController.save_opportunity(
@@ -64,12 +64,15 @@ def create():
 
 
 # Member 2: Edit opportunity
-@opportunity_bp.route("/<int:opportunity_id>/edit", methods=["GET", "POST"])
+@opportunity_bp.route(
+    "/<int:opportunity_id>/edit",
+    methods=["GET", "POST"]
+)
 def edit(opportunity_id):
     company_id = get_current_company_id()
 
     if company_id is None:
-        return "Employer login integration is required.", 401
+        return "Approved employer login is required.", 401
 
     if request.method == "POST":
         success, message = OpportunityController.save_opportunity(
@@ -90,12 +93,15 @@ def edit(opportunity_id):
 
 
 # Member 2: Close opportunity
-@opportunity_bp.route("/<int:opportunity_id>/close", methods=["POST"])
+@opportunity_bp.route(
+    "/<int:opportunity_id>/close",
+    methods=["POST"]
+)
 def close(opportunity_id):
     company_id = get_current_company_id()
 
     if company_id is None:
-        return "Employer login integration is required.", 401
+        return "Approved employer login is required.", 401
 
     success, message = OpportunityController.close_opportunity(
         company_id,

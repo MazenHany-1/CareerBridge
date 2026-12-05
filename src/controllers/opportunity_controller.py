@@ -1,7 +1,14 @@
 
-from datetime import datetime
+from datetime import date, datetime
 
-from flask import render_template, redirect, url_for, flash
+from flask import (
+    render_template,
+    request,
+    session,
+    flash,
+    redirect,
+    url_for,
+)
 
 from src.extensions import db
 from src.models.opportunity import Opportunity
@@ -29,20 +36,68 @@ class OpportunityController:
         )
 
     # Member 2: Manage company opportunities
+    # Supports both company_id-based routes and session-based routes.
     @staticmethod
-    def manage(company_id):
+    def manage(company_id=None):
+
+        if company_id is None:
+            user_id = session.get("user_id")
+
+            if not user_id:
+                return redirect(url_for("auth.login"))
+
+            company = EmployerProfile.query.filter_by(
+                user_id=user_id
+            ).first_or_404()
+
+            company_id = company.company_id
+
+        else:
+            company = db.session.get(EmployerProfile, company_id)
+
+            if company is None:
+                return "Company account was not found.", 404
+
+        if company.verification_status.name != "APPROVED":
+            flash("Your company account is awaiting approval.", "error")
+            return redirect(url_for("employer.dashboard"))
+
+        categories = Category.query.order_by(
+            Category.category_name
+        ).all()
+
+        if request.method == "POST":
+            success, message = OpportunityController.save_opportunity(
+                company_id,
+                request.form
+            )
+
+            flash(message, "success" if success else "error")
+            return redirect(url_for("employer.opportunities"))
+
         opportunities = Opportunity.query.filter_by(
             company_id=company_id
-        ).order_by(Opportunity.created_at.desc()).all()
+        ).order_by(
+            Opportunity.created_at.desc()
+        ).all()
 
         return render_template(
             "employer/opportunity_management.html",
+            categories=categories,
             opportunities=opportunities
         )
 
     # Member 2: Display create/edit form
     @staticmethod
     def opportunity_form(company_id, opportunity_id=None):
+
+        company = db.session.get(EmployerProfile, company_id)
+
+        if company is None:
+            return "Company account was not found.", 404
+
+        if company.verification_status.name != "APPROVED":
+            return "Your company account is awaiting approval.", 403
 
         categories = Category.query.order_by(
             Category.category_name
@@ -72,20 +127,21 @@ class OpportunityController:
         if company is None:
             return False, "Company account was not found."
 
+        if company.verification_status.name != "APPROVED":
+            return False, "Your company account is awaiting approval."
+
         title = form_data.get("title", "").strip()
         description = form_data.get("description", "").strip()
         requirements = form_data.get("requirements", "").strip()
         location = form_data.get("location", "").strip()
         duration = form_data.get("duration", "").strip()
 
-        # Validate title
         if not title:
             return False, "Opportunity title is required."
 
         if len(title) > 150:
             return False, "Title must not exceed 150 characters."
 
-        # Validate category
         category_id = form_data.get("category_id", type=int)
 
         if category_id is None:
@@ -96,7 +152,6 @@ class OpportunityController:
         if category is None:
             return False, "Please select a valid category."
 
-        # Validate opportunity type
         type_value = form_data.get("type", "").upper()
 
         try:
@@ -104,7 +159,6 @@ class OpportunityController:
         except KeyError:
             return False, "Please select a valid opportunity type."
 
-        # Validate required fields
         if not requirements:
             return False, "Requirements are required."
 
@@ -114,11 +168,9 @@ class OpportunityController:
         if opportunity_type == OpportunityType.INTERNSHIP and not duration:
             return False, "Duration is required for internships."
 
-        # Duration applies only to internships
         if opportunity_type == OpportunityType.JOB:
             duration = None
 
-        # Validate deadline
         deadline_value = form_data.get("deadline", "").strip()
 
         if not deadline_value:
@@ -131,9 +183,10 @@ class OpportunityController:
         except ValueError:
             return False, "Invalid deadline."
 
-        # Find existing opportunity or create a new one
-        if opportunity_id is not None:
+        if deadline < date.today():
+            return False, "Deadline cannot be in the past."
 
+        if opportunity_id is not None:
             opportunity = Opportunity.query.filter_by(
                 opportunity_id=opportunity_id,
                 company_id=company_id
@@ -152,7 +205,6 @@ class OpportunityController:
             )
             db.session.add(opportunity)
 
-        # Assign validated values
         opportunity.title = title
         opportunity.description = description
         opportunity.requirements = requirements
@@ -173,6 +225,14 @@ class OpportunityController:
     # Member 2: Close opportunity
     @staticmethod
     def close_opportunity(company_id, opportunity_id):
+
+        company = db.session.get(EmployerProfile, company_id)
+
+        if company is None:
+            return False, "Company account was not found."
+
+        if company.verification_status.name != "APPROVED":
+            return False, "Your company account is awaiting approval."
 
         opportunity = Opportunity.query.filter_by(
             opportunity_id=opportunity_id,

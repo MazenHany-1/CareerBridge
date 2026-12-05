@@ -25,18 +25,15 @@ def _send_current_cv(as_attachment=False):
     if student_id is None:
         abort(401)
 
-    # Retrieve only the logged-in student's CV.
     cv = CVController.get_cv(student_id)
 
     if cv is None:
         abort(404)
 
-    # Resolve the project root.
     project_root = os.path.abspath(
         os.path.join(current_app.root_path, "..")
     )
 
-    # Resolve the configured upload directory.
     upload_folder = current_app.config["UPLOAD_FOLDER"]
 
     if not os.path.isabs(upload_folder):
@@ -44,12 +41,13 @@ def _send_current_cv(as_attachment=False):
 
     upload_folder = os.path.realpath(upload_folder)
 
-    # Resolve the stored CV path.
-    file_path = os.path.realpath(
-        os.path.join(project_root, cv.file_path)
-    )
+    file_path = cv.file_path
 
-    # Make sure the file is inside the CV upload directory.
+    if not os.path.isabs(file_path):
+        file_path = os.path.join(project_root, file_path)
+
+    file_path = os.path.realpath(file_path)
+
     try:
         if os.path.commonpath(
             [upload_folder, file_path]
@@ -58,7 +56,6 @@ def _send_current_cv(as_attachment=False):
     except ValueError:
         abort(404)
 
-    # Allow only PDF and DOCX files.
     extension = os.path.splitext(file_path)[1].lower()
 
     if extension not in (".pdf", ".docx"):
@@ -70,7 +67,6 @@ def _send_current_cv(as_attachment=False):
     if not os.path.isfile(file_path):
         abort(404)
 
-    # Set the correct MIME type.
     if extension == ".pdf":
         mimetype = "application/pdf"
     else:
@@ -112,10 +108,7 @@ def upload_cv():
         uploaded_file
     )
 
-    if success:
-        flash(message, "success")
-    else:
-        flash(message, "error")
+    flash(message, "success" if success else "error")
 
     return redirect(url_for("cv.manage_cv"))
 
@@ -128,3 +121,13 @@ def view_cv():
 @cv_bp.route("/download", methods=["GET"])
 def download_cv():
     return _send_current_cv(as_attachment=True)
+
+
+@cv_bp.route("/delete", methods=["POST"])
+def delete_cv():
+    student_id = get_current_student_id()
+
+    if student_id is None:
+        return "Student login is required.", 401
+
+    return CVController.delete_cv()

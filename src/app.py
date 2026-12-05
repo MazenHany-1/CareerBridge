@@ -19,6 +19,7 @@ from src.views.admin_views import admin_bp
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
+    app.config["MAX_CONTENT_LENGTH"]=5*1024*1024
 
     csrf = CSRFProtect()
     csrf.init_app(app)

@@ -13,9 +13,58 @@
     {% endfor %}
 {% endwith %}
 
-<a href="{{ url_for('opportunity.create') }}">
-    <button type="button">Create New Opportunity</button>
-</a>
+<h2>Create New Opportunity</h2>
+
+<form method="POST">
+
+    <input
+        type="hidden"
+        name="csrf_token"
+        value="{{ csrf_token() }}"
+    >
+
+    <label>Job Title:</label><br>
+    <input type="text" name="title" maxlength="150" required><br><br>
+
+    <label>Description:</label><br>
+    <textarea name="description"></textarea><br><br>
+
+    <label>Requirements:</label><br>
+    <textarea name="requirements" required></textarea><br><br>
+
+    <label>Category:</label><br>
+    <select name="category_id" required>
+        <option value="">Choose Category</option>
+        {% for category in categories %}
+            <option value="{{ category.category_id }}">
+                {{ category.category_name }}
+            </option>
+        {% endfor %}
+    </select><br><br>
+
+    <label>Opportunity Type:</label><br>
+    <select name="type" required>
+        <option value="">Choose Type</option>
+        <option value="JOB">Job</option>
+        <option value="INTERNSHIP">Internship</option>
+    </select><br><br>
+
+    <label>Location:</label><br>
+    <input type="text" name="location"><br><br>
+
+    <label>Duration:</label><br>
+    <input type="text" name="duration"><br><br>
+
+    <label>Application Deadline:</label><br>
+    <input type="date" name="deadline" required><br><br>
+
+    <button type="submit">Create Opportunity</button>
+
+</form>
+
+<hr>
+
+<h2>My Opportunities</h2>
 
 {% if opportunities %}
 
@@ -25,6 +74,7 @@
                 <th>Title</th>
                 <th>Type</th>
                 <th>Category</th>
+                <th>Location</th>
                 <th>Deadline</th>
                 <th>Status</th>
                 <th>Actions</th>
@@ -35,13 +85,26 @@
             {% for opportunity in opportunities %}
                 <tr>
                     <td>{{ opportunity.title }}</td>
-                    <td>{{ opportunity.type.value if opportunity.type else "" }}</td>
-                    <td>{{ opportunity.category.category_name if opportunity.category else "N/A" }}</td>
+
+                    <td>
+                        {{ opportunity.type.value if opportunity.type else "" }}
+                    </td>
+
+                    <td>
+                        {{ opportunity.category.category_name if opportunity.category else "N/A" }}
+                    </td>
+
+                    <td>{{ opportunity.location or "Not specified" }}</td>
+
                     <td>{{ opportunity.deadline or "Not specified" }}</td>
-                    <td>{{ opportunity.status.value if opportunity.status else "" }}</td>
+
+                    <td>
+                        {{ opportunity.status.value if opportunity.status else "" }}
+                    </td>
 
                     <td>
                         {% if opportunity.status and opportunity.status.value == "OPEN" %}
+
                             <a href="{{ url_for(
                                 'opportunity.edit',
                                 opportunity_id=opportunity.opportunity_id
@@ -64,6 +127,7 @@
 
                                 <button type="submit">Close</button>
                             </form>
+
                         {% else %}
                             Closed
                         {% endif %}

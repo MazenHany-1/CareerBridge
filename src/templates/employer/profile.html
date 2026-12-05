@@ -1,3 +1,69 @@
 {% extends "base.html" %}
-{% block title %}Employer Profile{% endblock %}
-{% block content %}<h1>Employer Profile</h1>{% endblock %}
+{% block title %}Company Profile | CareerBridge{% endblock %}
+{% block content %}
+
+<h1>Company Profile</h1>
+<p>View and update your company information.</p>
+
+<form method="POST"
+      action="{{ url_for('employer.profile') }}"
+      enctype="multipart/form-data">
+
+    <div>
+        <label for="company_name">Company Name</label>
+        <input
+            type="text"
+            id="company_name"
+            name="company_name"
+            value="{{ employer_profile.company_name or '' }}"
+            required
+            placeholder="Enter company name">
+    </div>
+
+    <div>
+        <label for="website">Website</label>
+        <input
+            type="url"
+            id="website"
+            name="website"
+            value="{{ employer_profile.website or '' }}"
+            placeholder="https://example.com">
+    </div>
+
+    <div>
+        <label for="description">Company Description</label>
+        <textarea
+            id="description"
+            name="description"
+            rows="5"
+            placeholder="Tell us about your company">{{ employer_profile.description or '' }}</textarea>
+    </div>
+
+    <div>
+        <label for="contact_info">Contact Information</label>
+        <textarea
+            id="contact_info"
+            name="contact_info"
+            rows="3"
+            placeholder="Enter contact information">{{ employer_profile.contact_info or '' }}</textarea>
+    </div>
+
+    <div>
+        <label for="logo">Company Logo</label>
+        <input
+            type="file"
+            id="logo"
+            name="logo"
+            accept=".png,.jpg,.jpeg,.webp">
+    </div>
+
+    {% if employer_profile.logo %}
+        <p>Current logo:</p>
+        <img
+            src="{{ url_for('static', filename='../uploads/' ~ employer_profile.logo) }}"
+            alt="Company Logo"
+            width="120">
+    {% endif %}
+    <button type="submit">Save Profile</button>
+</form>
+{% endblock %}
