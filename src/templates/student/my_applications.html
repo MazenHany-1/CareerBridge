@@ -1,3 +1,111 @@
+
 {% extends "base.html" %}
+
 {% block title %}My Applications{% endblock %}
-{% block content %}<h1>My Applications</h1>{% endblock %}
+
+{% block content %}
+
+<div class="container">
+
+    <h1>My Applications</h1>
+
+    <p>Track the status of your submitted applications.</p>
+
+    {% if applications %}
+
+        {% for application in applications %}
+
+            <div class="application-card">
+
+                <h3>{{ application.opportunity.title }}</h3>
+
+                <p>
+                    <strong>Company:</strong>
+                    {{ application.opportunity.company.company_name }}
+                </p>
+
+                <p>
+                    <strong>Applied At:</strong>
+                    {{ application.submitted_at.strftime('%Y-%m-%d %H:%M') if application.submitted_at else 'N/A' }}
+                </p>
+
+                <p>
+                    <strong>Status:</strong>
+
+                    {% if application.status.name == 'ACCEPTED' %}
+
+                        <span class="status accepted">ACCEPTED</span>
+
+                    {% elif application.status.name == 'REJECTED' %}
+
+                        <span class="status rejected">REJECTED</span>
+
+                    {% elif application.status.name == 'UNDER_REVIEW' %}
+
+                        <span class="status reviewing">UNDER REVIEW</span>
+
+                    {% elif application.status.name == 'WITHDRAWN' %}
+
+                        <span class="status rejected">WITHDRAWN</span>
+
+                    {% else %}
+
+                        <span class="status submitted">SUBMITTED</span>
+
+                    {% endif %}
+
+                </p>
+
+                <p>
+                    <strong>Cover Letter:</strong>
+                    {{ application.cover_letter or 'No cover letter provided.' }}
+                </p>
+
+                <p>
+                    <a href="{{ url_for('opportunity.details', opportunity_id=application.opportunity_id) }}">
+                        View Opportunity
+                    </a>
+                </p>
+
+                {% if application.status.name in ['SUBMITTED', 'UNDER_REVIEW'] %}
+
+                    <form
+                        method="POST"
+                        action="{{ url_for('application.withdraw_application', application_id=application.application_id) }}"
+                        onsubmit="return confirm('Are you sure you want to withdraw this application?');"
+                    >
+
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="{{ csrf_token() }}"
+                        >
+
+                        <button type="submit" class="btn btn-danger">
+                            Withdraw Application
+                        </button>
+
+                    </form>
+
+                {% endif %}
+
+            </div>
+
+            <hr>
+
+        {% endfor %}
+
+    {% else %}
+
+        <p>You haven't submitted any applications yet.</p>
+
+        <a href="{{ url_for('opportunity.search') }}">
+            Browse Opportunities
+        </a>
+
+    {% endif %}
+    
+
+</div>
+
+{% endblock %}

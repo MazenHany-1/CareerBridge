@@ -1,7 +1,6 @@
 from flask_wtf.csrf import CSRFProtect
-from flask import Flask
+from flask import Flask, redirect, url_for, session
 from sqlalchemy import text
-
 from src.config import Config
 from src.extensions import db
 
@@ -41,9 +40,26 @@ def create_app():
     for blueprint in blueprints:
         app.register_blueprint(blueprint)
 
+
     @app.route("/")
     def home():
-        return "CareerBridge is running!"
+        if "user_id" not in session:
+            return redirect(url_for("auth.login"))
+
+        role = session.get("role")
+
+        if role == "STUDENT":
+            return redirect(url_for("student.dashboard"))
+
+        elif role == "EMPLOYER":
+            return redirect(url_for("employer.dashboard"))
+
+        elif role == "ADMIN":
+            return redirect(url_for("admin.dashboard"))
+
+        session.clear()
+        return redirect(url_for("auth.login"))
+
 
     @app.route("/db-check")
     def db_check():

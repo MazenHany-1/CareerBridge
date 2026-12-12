@@ -47,6 +47,7 @@
                             method="POST"
                             action="{{ url_for('notification.mark_as_read', notification_id=notification.notification_id) }}"
                         >
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-sm btn-outline-primary mt-2">
                                 Mark as Read
                             </button>
