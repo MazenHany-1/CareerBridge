@@ -8,6 +8,7 @@
 <form method="POST"
       action="{{ url_for('employer.profile') }}"
       enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
     <div>
         <label for="company_name">Company Name</label>

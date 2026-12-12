@@ -1,38 +1,100 @@
+
 <!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}CareerBridge{% endblock %}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-<body>
-    <header>
-    <a href="/">CareerBridge</a>
 
-    {% if session.get("user_id") %}
-        <form method="POST" action="{{ url_for('auth.logout') }}">
-            <button type="submit">Logout</button>
-        </form>
-    {% else %}
-        <a href="{{ url_for('auth.login') }}">Login</a>
-        <a href="{{ url_for('auth.register') }}">Register</a>
-    {% endif %}
-</header>
+    <title>{% block title %}CareerBridge{% endblock %}</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <header class="main-header">
+
+        <a href="/" class="logo">
+            CareerBridge
+        </a>
+
+        {% if session.get("user_id") %}
+
+            <nav class="main-nav">
+
+                {% if session.get("role") == "STUDENT" %}
+
+                    <a href="{{ url_for('student.dashboard') }}">Dashboard</a>
+                    <a href="{{ url_for('opportunity.search') }}">Find Opportunities</a>
+                    <a href="{{ url_for('application.my_applications') }}">My Applications</a>
+                    <a href="{{ url_for('message.messages') }}">Messages</a>
+
+                {% elif session.get("role") == "EMPLOYER" %}
+
+                    <a href="{{ url_for('employer.dashboard') }}">Dashboard</a>
+                    <a href="{{ url_for('opportunity.manage') }}">Manage Opportunities</a>
+                    <a href="{{ url_for('application.applicants') }}">Applicants</a>
+                    <a href="{{ url_for('message.messages') }}">Messages</a>
+
+                {% elif session.get("role") == "ADMIN" %}
+
+                    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+
+                {% endif %}
+
+            </nav>
+
+            <div class="header-actions">
+
+                <span class="user-role">
+                    {{ session.get("role", "") }}
+                </span>
+
+                <form method="POST" action="{{ url_for('auth.logout') }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button type="submit">Logout</button>
+
+                </form>
+
+            </div>
+
+        {% else %}
+
+            <nav class="main-nav">
+                <a href="{{ url_for('auth.login') }}">Login</a>
+                <a href="{{ url_for('auth.register') }}">Register</a>
+            </nav>
+
+        {% endif %}
+
+    </header>
+
     <main>
 
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            {% for category, message in messages %}
-                <div class="alert {{ category }}">
-                    {{ message }}
-                </div>
-            {% endfor %}
-        {% endif %}
-    {% endwith %}
+        {% with messages = get_flashed_messages(with_categories=true) %}
 
-    {% block content %}{% endblock %}
+            {% if messages %}
 
-</main>
+                {% for category, message in messages %}
+
+                    <div class="alert {{ category }}">
+                        {{ message }}
+                    </div>
+
+                {% endfor %}
+
+            {% endif %}
+
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+
+    </main>
+
 </body>
 </html>

@@ -6,6 +6,7 @@
 <p>View and update your academic information.</p>
 
 <form method="POST" action="{{ url_for('student.profile') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div>
         <label for="university">University</label>
         <input
