@@ -1,3 +1,66 @@
+
 {% extends "base.html" %}
+
 {% block title %}Student Profile{% endblock %}
-{% block content %}<h1>Student Profile</h1>{% endblock %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <h2>Student Profile</h2>
+
+    <div class="card p-4 mt-3">
+
+        <h5>Personal Information</h5>
+
+        <p><strong>Name:</strong> {{ user.name }}</p>
+        <p><strong>Email:</strong> {{ user.email }}</p>
+        <p><strong>University:</strong> {{ student.university or "Not specified" }}</p>
+        <p><strong>Major:</strong> {{ student.major or "Not specified" }}</p>
+        <p><strong>Graduation Year:</strong> {{ student.graduation_year or "Not specified" }}</p>
+
+        <hr>
+
+        <h5>My CV</h5>
+
+        {% if cv %}
+            <p><strong>Current CV:</strong> {{ cv.file_name }}</p>
+            <p><strong>File Type:</strong> {{ cv.file_type }}</p>
+            <p><strong>Uploaded At:</strong> {{ cv.uploaded_at.strftime('%Y-%m-%d') }}</p>
+        {% else %}
+            <p>You have not uploaded a CV yet.</p>
+        {% endif %}
+
+        <form
+            method="POST"
+            action="{{ url_for('student.upload_cv') }}"
+            enctype="multipart/form-data"
+            class="mt-3"
+        >
+
+            <div class="mb-3">
+                <label for="cv_file" class="form-label">
+                    Upload CV (PDF or DOCX)
+                </label>
+
+                <input
+                    type="file"
+                    class="form-control"
+                    id="cv_file"
+                    name="cv_file"
+                    accept=".pdf,.docx"
+                    required
+                >
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Upload CV
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

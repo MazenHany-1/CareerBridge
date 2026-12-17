@@ -1,3 +1,93 @@
+
 {% extends "base.html" %}
-{% block title %}Manage Opportunities{% endblock %}
-{% block content %}<h1>Manage Opportunities</h1>{% endblock %}
+
+{% block content %}
+
+<h2>My Opportunities</h2>
+
+<a href="{{ url_for('employer.create_job') }}">
+    Create Job
+</a>
+
+<a href="{{ url_for('employer.create_internship') }}">
+    Create Internship
+</a>
+
+<hr>
+
+{% if opportunities %}
+
+    {% for opportunity in opportunities %}
+
+        <div>
+            <h3>{{ opportunity.title }}</h3>
+
+            <p>
+                Type: {{ opportunity.type.name }}
+            </p>
+
+            <p>
+                Status: {{ opportunity.status.name }}
+            </p>
+
+            <p>
+                Location: {{ opportunity.location or "Not specified" }}
+            </p>
+
+            <p>
+                Deadline: {{ opportunity.deadline or "Not specified" }}
+            </p>
+
+            {% if opportunity.status.name == "OPEN" %}
+
+                {% if opportunity.type.name == "JOB" %}
+
+                    <a href="{{ url_for(
+                        'employer.update_job',
+                        opportunity_id=opportunity.opportunity_id
+                    ) }}">
+                        Edit Job
+                    </a>
+
+                    <form method="POST" action="{{ url_for(
+                        'employer.close_job',
+                        opportunity_id=opportunity.opportunity_id
+                    ) }}">
+                        <button type="submit">Close Job</button>
+                    </form>
+
+                {% elif opportunity.type.name == "INTERNSHIP" %}
+
+                    <a href="{{ url_for(
+                        'employer.update_internship',
+                        opportunity_id=opportunity.opportunity_id
+                    ) }}">
+                        Edit Internship
+                    </a>
+
+                    <form method="POST" action="{{ url_for(
+                        'employer.close_internship',
+                        opportunity_id=opportunity.opportunity_id
+                    ) }}">
+                        <button type="submit">Close Internship</button>
+                    </form>
+
+                {% endif %}
+
+            {% else %}
+                <p>This opportunity is closed.</p>
+            {% endif %}
+
+        </div>
+
+        <hr>
+
+    {% endfor %}
+
+{% else %}
+
+    <p>You have not created any opportunities yet.</p>
+
+{% endif %}
+
+{% endblock %}

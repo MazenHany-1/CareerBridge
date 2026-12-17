@@ -1,3 +1,87 @@
 {% extends "base.html" %}
+
 {% block title %}CV Management{% endblock %}
-{% block content %}<h1>CV Management</h1>{% endblock %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <div class="card shadow-sm p-4">
+
+        <h2 class="mb-3">CV Management</h2>
+
+        <p>Upload your CV to apply for jobs and internships.</p>
+
+        <hr>
+
+        {% if cv %}
+
+            <h5>Current CV</h5>
+
+            <p>
+                <strong>File name:</strong>
+                {{ cv.file_name }}
+            </p>
+
+            <p>
+                <strong>File type:</strong>
+                {{ cv.file_type|upper }}
+            </p>
+
+            <p>
+                <strong>Uploaded at:</strong>
+                {{ cv.uploaded_at.strftime('%Y-%m-%d') }}
+            </p>
+
+            <p class="text-success">
+                Your CV is uploaded successfully.
+            </p>
+
+        {% else %}
+
+            <p class="text-muted">
+                You have not uploaded a CV yet.
+            </p>
+
+        {% endif %}
+
+        <hr>
+
+        <h5>
+            {% if cv %}Replace CV{% else %}Upload CV{% endif %}
+        </h5>
+
+        <form
+            method="POST"
+            action="{{ url_for('cv.manage_cv') }}"
+            enctype="multipart/form-data"
+        >
+
+            <div class="mb-3">
+
+                <label for="cv_file" class="form-label">
+                    Choose your CV (PDF or DOCX)
+                </label>
+
+                <input
+                    type="file"
+                    class="form-control"
+                    id="cv_file"
+                    name="cv_file"
+                    accept=".pdf,.docx"
+                    required
+                >
+
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                {% if cv %}Replace CV{% else %}Upload CV{% endif %}
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}
