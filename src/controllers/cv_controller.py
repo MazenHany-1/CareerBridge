@@ -1,4 +1,3 @@
-
 import os
 import uuid
 
@@ -18,6 +17,11 @@ from src.models.student_profile import StudentProfile
 from src.utils.file_helpers import validate_file, get_safe_filename
 
 
+MAX_CV_SIZE = 5 * 1024 * 1024
+
+ALLOWED_EXTENSIONS = {"pdf", "docx"}
+
+
 def get_upload_folder():
     """Return the absolute path of the CV upload folder."""
     upload_folder = current_app.config["UPLOAD_FOLDER"]
@@ -35,7 +39,7 @@ def get_upload_folder():
 
 
 def resolve_cv_path(file_path):
-    """Resolve a stored CV path and ensure it stays inside upload folder."""
+    """Resolve a stored CV path and prevent path traversal."""
     if not file_path:
         return None
 
@@ -53,7 +57,6 @@ def resolve_cv_path(file_path):
         )
 
     else:
-        # Support old paths stored relative to the project root.
         absolute_path = os.path.realpath(
             os.path.join(project_root, file_path)
         )
@@ -142,7 +145,7 @@ class CVController:
 
             return False, message
 
-        if not file or not file.filename:
+        if file is None or not file.filename:
             return fail("Please select a CV file.")
 
         is_valid, message = validate_file(file)
@@ -156,6 +159,9 @@ class CVController:
             return fail("Invalid filename.")
 
         extension = original_name.rsplit(".", 1)[1].lower()
+
+        if extension not in ALLOWED_EXTENSIONS:
+            return fail("Only PDF and DOCX files are allowed.")
 
         file_path = None
         old_file_path = None
@@ -182,6 +188,12 @@ class CVController:
             file.save(file_path)
 
             file_size = os.path.getsize(file_path)
+
+            if file_size == 0:
+                raise ValueError("Uploaded file is empty.")
+
+            if file_size > MAX_CV_SIZE:
+                raise ValueError("CV file exceeds the 5 MB limit.")
 
             if existing_cv:
                 existing_cv.file_name = original_name
@@ -220,12 +232,10 @@ class CVController:
                 "An error occurred while uploading the CV."
             )
 
-        # Delete the previous file only after the database commit.
         if old_file_path and old_file_path != file_path:
             try:
                 if os.path.isfile(old_file_path):
                     os.remove(old_file_path)
-
             except OSError:
                 current_app.logger.warning(
                     "Could not delete the previous CV file.",
@@ -242,24 +252,40 @@ class CVController:
         return True, "CV uploaded successfully."
 
     @staticmethod
-    def delete_cv():
-        student = CVController.get_student()
+    def delete_cv(student_id=None):
+        session_mode = student_id is None
 
-        if not student:
-            flash(
-                "Please log in with a student account.",
-                "error"
+        if session_mode:
+            student = CVController.get_student()
+
+            if not student:
+                flash(
+                    "Please log in with a student account.",
+                    "error"
+                )
+                return redirect(url_for("auth.login"))
+
+            student_id = student.student_id
+
+        else:
+            student = db.session.get(
+                StudentProfile,
+                student_id
             )
-            return redirect(url_for("auth.login"))
 
-        cv = CVController.get_cv(student.student_id)
+            if student is None:
+                return False, "Student account was not found."
 
-        if not cv:
-            flash(
-                "No CV found to delete.",
-                "error"
-            )
-            return redirect(url_for("cv.manage_cv"))
+        cv = CVController.get_cv(student_id)
+
+        if cv is None:
+            message = "No CV found to delete."
+
+            if session_mode:
+                flash(message, "error")
+                return redirect(url_for("cv.manage_cv"))
+
+            return False, message
 
         file_path = resolve_cv_path(cv.file_path)
 
@@ -267,24 +293,34 @@ class CVController:
             db.session.delete(cv)
             db.session.commit()
 
-            if file_path and os.path.isfile(file_path):
-                os.remove(file_path)
-
-            flash(
-                "CV deleted successfully!",
-                "success"
-            )
-
         except Exception:
             db.session.rollback()
 
             current_app.logger.exception(
-                "CV deletion failed"
+                "CV database deletion failed"
             )
 
-            flash(
-                "An error occurred while deleting your CV.",
-                "error"
-            )
+            message = "An error occurred while deleting your CV."
 
-        return redirect(url_for("cv.manage_cv"))
+            if session_mode:
+                flash(message, "error")
+                return redirect(url_for("cv.manage_cv"))
+
+            return False, message
+
+        if file_path and os.path.isfile(file_path):
+            try:
+                os.remove(file_path)
+            except OSError:
+                current_app.logger.warning(
+                    "CV record deleted, but physical file could not be removed.",
+                    exc_info=True
+                )
+
+        message = "CV deleted successfully."
+
+        if session_mode:
+            flash(message, "success")
+            return redirect(url_for("cv.manage_cv"))
+
+        return True, message

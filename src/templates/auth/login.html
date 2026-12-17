@@ -1,13 +1,18 @@
+
 {% extends "base.html" %}
+
 {% block title %}Login | CareerBridge{% endblock %}
+
 {% block content %}
 
 <h1>Welcome Back</h1>
 <p>Login to your CareerBridge account</p>
 
 <form method="POST" action="{{ url_for('auth.login') }}">
+
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
+    <!-- Email -->
     <div>
         <label for="email">Email Address</label>
         <input
@@ -15,10 +20,13 @@
             id="email"
             name="email"
             required
+            maxlength="150"
             autocomplete="email"
+            autofocus
         >
     </div>
 
+    <!-- Password -->
     <div>
         <label for="password">Password</label>
         <input
@@ -26,6 +34,7 @@
             id="password"
             name="password"
             required
+            maxlength="128"
             autocomplete="current-password"
         >
     </div>

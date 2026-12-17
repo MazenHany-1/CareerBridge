@@ -1,3 +1,4 @@
+
 import os
 from urllib.parse import quote_plus
 from dotenv import load_dotenv
@@ -12,10 +13,19 @@ class Config:
     if not SECRET_KEY:
         raise RuntimeError("SECRET_KEY is missing. Set it in your .env file.")
 
+    # Session security
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_SECURE = (
+        os.getenv("SESSION_COOKIE_SECURE", "False").lower() == "true"
+    )
+
     UPLOAD_FOLDER = os.getenv(
         "UPLOAD_FOLDER",
         os.path.join(BASE_DIR, "src", "uploads")
     )
+
+    os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
     MAX_CONTENT_LENGTH = int(
         os.getenv("MAX_CONTENT_LENGTH", 5 * 1024 * 1024)

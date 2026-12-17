@@ -2,6 +2,7 @@
 from flask import render_template, request, redirect, url_for, flash, session
 from werkzeug.security import generate_password_hash, check_password_hash
 from sqlalchemy.exc import IntegrityError
+from email_validator import validate_email, EmailNotValidError
 
 from src.extensions import db
 from src.models.user import User
@@ -24,6 +25,10 @@ class AuthController:
             flash("Please enter your email and password.", "error")
             return render_template("auth/login.html")
 
+        if len(email) > 150 or len(password) > 128:
+            flash("Invalid email or password.", "error")
+            return render_template("auth/login.html")
+
         user = User.query.filter_by(email=email).first()
 
         if not user or not check_password_hash(user.password_hash, password):
@@ -39,8 +44,14 @@ class AuthController:
                 user_id=user.user_id
             ).first()
 
-            if not employer or employer.verification_status != VerificationStatus.APPROVED:
-                flash("Your company account is awaiting approval.", "error")
+            if (
+                not employer
+                or employer.verification_status != VerificationStatus.APPROVED
+            ):
+                flash(
+                    "Your company account is awaiting approval.",
+                    "error"
+                )
                 return render_template("auth/login.html")
 
         session.clear()
@@ -51,8 +62,10 @@ class AuthController:
 
         if user.role == UserRole.STUDENT:
             return redirect(url_for("student.dashboard"))
+
         elif user.role == UserRole.EMPLOYER:
             return redirect(url_for("employer.dashboard"))
+
         elif user.role == UserRole.ADMIN:
             return redirect(url_for("admin.dashboard"))
 
@@ -76,6 +89,31 @@ class AuthController:
             flash("Please fill in all required fields.", "error")
             return render_template("auth/register.html")
 
+        if len(name) > 100:
+            flash("Name must not exceed 100 characters.", "error")
+            return render_template("auth/register.html")
+
+        if len(email) > 150:
+            flash("Email must not exceed 150 characters.", "error")
+            return render_template("auth/register.html")
+
+        try:
+            email = validate_email(
+                email,
+                check_deliverability=False
+            ).normalized
+        except EmailNotValidError:
+            flash("Please enter a valid email address.", "error")
+            return render_template("auth/register.html")
+
+        if len(password) < 8:
+            flash("Password must be at least 8 characters long.", "error")
+            return render_template("auth/register.html")
+
+        if len(password) > 128:
+            flash("Password must not exceed 128 characters.", "error")
+            return render_template("auth/register.html")
+
         if password != confirm_password:
             flash("Passwords do not match.", "error")
             return render_template("auth/register.html")
@@ -84,9 +122,14 @@ class AuthController:
             flash("Please select a valid account type.", "error")
             return render_template("auth/register.html")
 
-        if role == "EMPLOYER" and not company_name:
-            flash("Company name is required.", "error")
-            return render_template("auth/register.html")
+        if role == "EMPLOYER":
+            if not company_name:
+                flash("Company name is required.", "error")
+                return render_template("auth/register.html")
+
+            if len(company_name) > 150:
+                flash("Company name must not exceed 150 characters.", "error")
+                return render_template("auth/register.html")
 
         existing_user = User.query.filter_by(email=email).first()
 
@@ -107,7 +150,9 @@ class AuthController:
             db.session.flush()
 
             if role == "STUDENT":
-                profile = StudentProfile(user_id=new_user.user_id)
+                profile = StudentProfile(
+                    user_id=new_user.user_id
+                )
             else:
                 profile = EmployerProfile(
                     user_id=new_user.user_id,
@@ -118,12 +163,20 @@ class AuthController:
             db.session.add(profile)
             db.session.commit()
 
-            flash("Registration successful! You can now log in.", "success")
+            flash(
+                "Registration successful! You can now log in.",
+                "success"
+            )
             return redirect(url_for("auth.login"))
 
         except IntegrityError:
             db.session.rollback()
             flash("This email is already registered.", "error")
+            return render_template("auth/register.html")
+
+        except Exception:
+            db.session.rollback()
+            flash("Registration failed. Please try again.", "error")
             return render_template("auth/register.html")
 
     @staticmethod
