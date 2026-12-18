@@ -1,93 +1,135 @@
 
 {% extends "base.html" %}
 
+{% block title %}Manage Opportunities - CareerBridge{% endblock %}
+
 {% block content %}
 
-<h2>My Opportunities</h2>
+<div class="container mt-4">
 
-<a href="{{ url_for('employer.create_job') }}">
-    Create Job
-</a>
+    <h1>Manage My Opportunities</h1>
 
-<a href="{{ url_for('employer.create_internship') }}">
-    Create Internship
-</a>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ 'danger' if category == 'error' else category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
 
-<hr>
+    <div class="mb-4">
+        <a href="{{ url_for('opportunity.create') }}"
+           class="btn btn-primary">
+            Create New Opportunity
+        </a>
+    </div>
 
-{% if opportunities %}
+    <hr>
 
-    {% for opportunity in opportunities %}
+    <h2>My Opportunities</h2>
 
-        <div>
-            <h3>{{ opportunity.title }}</h3>
+    {% if opportunities %}
 
-            <p>
-                Type: {{ opportunity.type.name }}
-            </p>
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped">
 
-            <p>
-                Status: {{ opportunity.status.name }}
-            </p>
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Type</th>
+                        <th>Category</th>
+                        <th>Location</th>
+                        <th>Duration</th>
+                        <th>Deadline</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
 
-            <p>
-                Location: {{ opportunity.location or "Not specified" }}
-            </p>
+                <tbody>
+                    {% for opportunity in opportunities %}
 
-            <p>
-                Deadline: {{ opportunity.deadline or "Not specified" }}
-            </p>
+                    <tr>
+                        <td>{{ opportunity.title }}</td>
 
-            {% if opportunity.status.name == "OPEN" %}
+                        <td>
+                            {{ opportunity.type.value if opportunity.type else '-' }}
+                        </td>
 
-                {% if opportunity.type.name == "JOB" %}
+                        <td>
+                            {{ opportunity.category.category_name if opportunity.category else "N/A" }}
+                        </td>
 
-                    <a href="{{ url_for(
-                        'employer.update_job',
-                        opportunity_id=opportunity.opportunity_id
-                    ) }}">
-                        Edit Job
-                    </a>
+                        <td>
+                            {{ opportunity.location or "Not specified" }}
+                        </td>
 
-                    <form method="POST" action="{{ url_for(
-                        'employer.close_job',
-                        opportunity_id=opportunity.opportunity_id
-                    ) }}">
-                        <button type="submit">Close Job</button>
-                    </form>
+                        <td>
+                            {{ opportunity.duration or "N/A" }}
+                        </td>
 
-                {% elif opportunity.type.name == "INTERNSHIP" %}
+                        <td>
+                            {{ opportunity.deadline or "Not specified" }}
+                        </td>
 
-                    <a href="{{ url_for(
-                        'employer.update_internship',
-                        opportunity_id=opportunity.opportunity_id
-                    ) }}">
-                        Edit Internship
-                    </a>
+                        <td>
+                            {{ opportunity.status.value if opportunity.status else '-' }}
+                        </td>
 
-                    <form method="POST" action="{{ url_for(
-                        'employer.close_internship',
-                        opportunity_id=opportunity.opportunity_id
-                    ) }}">
-                        <button type="submit">Close Internship</button>
-                    </form>
+                        <td>
+                            {% if opportunity.status and opportunity.status.value == "OPEN" %}
 
-                {% endif %}
+                                <a href="{{ url_for(
+                                    'opportunity.edit',
+                                    opportunity_id=opportunity.opportunity_id
+                                ) }}"
+                                   class="btn btn-sm btn-warning mb-1">
+                                    Edit
+                                </a>
 
-            {% else %}
-                <p>This opportunity is closed.</p>
-            {% endif %}
+                                <form method="POST"
+                                      action="{{ url_for(
+                                        'opportunity.close',
+                                        opportunity_id=opportunity.opportunity_id
+                                      ) }}"
+                                      style="display:inline"
+                                      onsubmit="return confirm('Are you sure you want to close this opportunity?');">
 
+                                    <input type="hidden"
+                                           name="csrf_token"
+                                           value="{{ csrf_token() }}">
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-danger mb-1">
+                                        Close
+                                    </button>
+
+                                </form>
+
+                            {% else %}
+
+                                <span class="text-muted">
+                                    Closed
+                                </span>
+
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+                </tbody>
+
+            </table>
         </div>
 
-        <hr>
+    {% else %}
 
-    {% endfor %}
+        <div class="alert alert-info">
+            You haven't created any opportunities yet.
+        </div>
 
-{% else %}
+    {% endif %}
 
-    <p>You have not created any opportunities yet.</p>
-
-{% endif %}
+</div>
 
 {% endblock %}

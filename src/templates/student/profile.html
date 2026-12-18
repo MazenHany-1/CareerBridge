@@ -1,63 +1,156 @@
 
 {% extends "base.html" %}
 
-{% block title %}Student Profile{% endblock %}
+{% block title %}Student Profile - CareerBridge{% endblock %}
 
 {% block content %}
 
 <div class="container mt-4">
 
-    <h2>Student Profile</h2>
+    <h1>Student Profile</h1>
 
-    <div class="card p-4 mt-3">
+    <p>View and update your personal and academic information.</p>
 
-        <h5>Personal Information</h5>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ 'danger' if category == 'error' else category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
 
-        <p><strong>Name:</strong> {{ user.name }}</p>
-        <p><strong>Email:</strong> {{ user.email }}</p>
-        <p><strong>University:</strong> {{ student.university or "Not specified" }}</p>
-        <p><strong>Major:</strong> {{ student.major or "Not specified" }}</p>
-        <p><strong>Graduation Year:</strong> {{ student.graduation_year or "Not specified" }}</p>
+    <div class="card shadow-sm p-4 mt-3">
+
+        <h4>Personal Information</h4>
+
+        <p>
+            <strong>Name:</strong>
+            {{ user.name if user else '-' }}
+        </p>
+
+        <p>
+            <strong>Email:</strong>
+            {{ user.email if user else '-' }}
+        </p>
 
         <hr>
 
-        <h5>My CV</h5>
+        <h4>Academic Information</h4>
 
-        {% if cv %}
-            <p><strong>Current CV:</strong> {{ cv.file_name }}</p>
-            <p><strong>File Type:</strong> {{ cv.file_type }}</p>
-            <p><strong>Uploaded At:</strong> {{ cv.uploaded_at.strftime('%Y-%m-%d') }}</p>
-        {% else %}
-            <p>You have not uploaded a CV yet.</p>
-        {% endif %}
+        <form method="POST" action="{{ url_for('student.profile') }}">
 
-        <form
-            method="POST"
-            action="{{ url_for('student.upload_cv') }}"
-            enctype="multipart/form-data"
-            class="mt-3"
-        >
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
 
             <div class="mb-3">
-                <label for="cv_file" class="form-label">
-                    Upload CV (PDF or DOCX)
+                <label for="university" class="form-label">
+                    University
                 </label>
 
                 <input
-                    type="file"
+                    type="text"
                     class="form-control"
-                    id="cv_file"
-                    name="cv_file"
-                    accept=".pdf,.docx"
-                    required
+                    id="university"
+                    name="university"
+                    value="{{ student_profile.university or '' }}"
+                    maxlength="255"
+                    placeholder="Enter your university"
+                >
+            </div>
+
+            <div class="mb-3">
+                <label for="major" class="form-label">
+                    Major
+                </label>
+
+                <input
+                    type="text"
+                    class="form-control"
+                    id="major"
+                    name="major"
+                    value="{{ student_profile.major or '' }}"
+                    maxlength="255"
+                    placeholder="Enter your major"
+                >
+            </div>
+
+            <div class="mb-3">
+                <label for="graduation_year" class="form-label">
+                    Graduation Year
+                </label>
+
+                <input
+                    type="number"
+                    class="form-control"
+                    id="graduation_year"
+                    name="graduation_year"
+                    value="{{ student_profile.graduation_year or '' }}"
+                    min="2000"
+                    max="2100"
+                    placeholder="e.g. 2027"
                 >
             </div>
 
             <button type="submit" class="btn btn-primary">
-                Upload CV
+                Save Profile
             </button>
 
         </form>
+
+        <hr>
+
+        <h4>My CV</h4>
+
+        {% if cv %}
+
+            <p>
+                <strong>File name:</strong>
+                {{ cv.file_name }}
+            </p>
+
+            <p>
+                <strong>File type:</strong>
+                {{ cv.file_type|upper }}
+            </p>
+
+            <p>
+                <strong>Uploaded at:</strong>
+                {{ cv.uploaded_at.strftime('%Y-%m-%d') if cv.uploaded_at else '-' }}
+            </p>
+
+            <a
+                href="{{ url_for('cv.view_cv') }}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-outline-primary btn-sm"
+            >
+                View CV
+            </a>
+
+            <a
+                href="{{ url_for('cv.download_cv') }}"
+                class="btn btn-outline-success btn-sm"
+            >
+                Download CV
+            </a>
+
+        {% else %}
+
+            <p class="text-muted">
+                You have not uploaded a CV yet.
+            </p>
+
+        {% endif %}
+
+        <a
+            href="{{ url_for('cv.manage_cv') }}"
+            class="btn btn-secondary mt-3"
+        >
+            Manage My CV
+        </a>
 
     </div>
 

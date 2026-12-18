@@ -1,3 +1,65 @@
+
 {% extends "base.html" %}
-{% block title %}Notifications{% endblock %}
-{% block content %}<h1>Notifications</h1>{% endblock %}
+
+{% block title %}Notifications - CareerBridge{% endblock %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <h1>Notifications</h1>
+
+    <p>
+        Unread notifications:
+        <strong>{{ unread_count }}</strong>
+    </p>
+
+    {% for notification in notifications %}
+
+        <div class="card p-3 mb-3">
+
+            <p>{{ notification.message }}</p>
+
+            <small>
+                {{ notification.created_at.strftime('%Y-%m-%d %H:%M') }}
+            </small>
+
+            <p>
+                <strong>Type:</strong>
+                {{ notification.notification_type.value if notification.notification_type else 'General' }}
+            </p>
+
+            {% if notification.read_at is none %}
+
+                <span class="badge bg-primary">New</span>
+
+                <form method="POST"
+                      action="{{ url_for('notification.mark_as_read', notification_id=notification.notification_id) }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button type="submit" class="btn btn-primary mt-2">
+                        Mark as Read
+                    </button>
+
+                </form>
+
+            {% else %}
+
+                <span class="badge bg-secondary">Read</span>
+
+            {% endif %}
+
+        </div>
+
+    {% else %}
+
+        <p>You don't have any notifications yet.</p>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}

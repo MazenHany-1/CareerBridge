@@ -4,414 +4,333 @@ from datetime import date
 
 from flask import (
     render_template,
-    session,
-    current_app,
+    flash,
+    redirect,
+    url_for,
     send_file,
+    abort,
 )
 
-from sqlalchemy import or_
+from sqlalchemy.exc import SQLAlchemyError
 
 from src.extensions import db
 from src.models.application import Application
-from src.models.category import Category
-from src.models.cv import CV
 from src.models.opportunity import Opportunity
-from src.models.employer_profile import EmployerProfile
+from src.models.student_profile import StudentProfile
 from src.models.notification import Notification
+
 from src.models.enums import (
     ApplicationStatus,
-    OpportunityStatus,
-    OpportunityType,
     NotificationType,
+    OpportunityStatus,
 )
 
-from src.utils.file_helpers import UPLOAD_FOLDER
+from src.controllers.cv_controller import resolve_cv_path
+
+from src.utils.auth_helpers import (
+    get_current_student_id,
+    get_current_company_id,
+)
 
 
 class ApplicationController:
 
-    
+    # STUDENT: APPLY TO OPPORTUNITY
 
     @staticmethod
-    def opportunity_search(
-        keyword=None,
-        opp_type=None,
-        category_id=None,
-        location=None
-    ):
-        query = Opportunity.query.filter(
-            Opportunity.status == OpportunityStatus.OPEN
-        )
+    def apply_to_opportunity(opportunity_id):
+        student_id = get_current_student_id()
 
-        if keyword:
-            like = f"%{keyword}%"
-            query = query.filter(
-                or_(
-                    Opportunity.title.ilike(like),
-                    Opportunity.description.ilike(like)
-                )
-            )
+        if student_id is None:
+            flash("Please log in with a student account.", "error")
+            return redirect(url_for("auth.login"))
 
-        if opp_type:
-            try:
-                opportunity_type = OpportunityType(opp_type.upper())
-                query = query.filter(
-                    Opportunity.type == opportunity_type
-                )
-            except ValueError:
-                query = query.filter(False)
+        student = db.session.get(StudentProfile, student_id)
 
-        if category_id:
-            query = query.filter(
-                Opportunity.category_id == category_id
-            )
+        if student is None:
+            flash("Student profile not found.", "error")
+            return redirect(url_for("opportunity.search"))
 
-        if location:
-            query = query.filter(
-                Opportunity.location.ilike(f"%{location}%")
-            )
-
-        opportunities = query.order_by(
-            Opportunity.deadline
-        ).all()
-
-        return render_template(
-            "student/opportunity_search.html",
-            opportunities=opportunities,
-            categories=Category.query.all(),
-        )
-
-    @staticmethod
-    def opportunity_details(student_id, opportunity_id):
         opportunity = db.session.get(Opportunity, opportunity_id)
 
         if opportunity is None:
-            return render_template(
-                "student/opportunity_details.html",
-                opportunity=None
-            ), 404
-
-        already_applied = Application.query.filter_by(
-            student_id=student_id,
-            opportunity_id=opportunity_id
-        ).first() is not None
-
-        return render_template(
-            "student/opportunity_details.html",
-            opportunity=opportunity,
-            already_applied=already_applied,
-        )
-
-    @staticmethod
-    def submit_application(
-        student_id,
-        opportunity_id,
-        cover_letter=None
-    ):
-        opportunity = db.session.get(Opportunity, opportunity_id)
-
-        if opportunity is None:
-            return False, "Opportunity not found."
+            abort(404)
 
         if opportunity.status != OpportunityStatus.OPEN:
-            return False, "This opportunity is closed."
+            flash("This opportunity is closed.", "error")
+            return redirect(
+                url_for(
+                    "opportunity.details",
+                    opportunity_id=opportunity_id
+                )
+            )
 
         if opportunity.deadline and opportunity.deadline < date.today():
-            return False, "The application deadline has passed."
+            flash("The application deadline has passed.", "error")
+            return redirect(
+                url_for(
+                    "opportunity.details",
+                    opportunity_id=opportunity_id
+                )
+            )
 
-        existing_application = Application.query.filter_by(
+        cv = student.cv
+
+        if cv is None:
+            flash("Please upload your CV before applying.", "error")
+            return redirect(url_for("cv.manage_cv"))
+
+        existing = Application.query.filter_by(
             student_id=student_id,
             opportunity_id=opportunity_id
         ).first()
 
-        if existing_application:
-            return False, "You have already applied to this opportunity."
-
-        cv = CV.query.filter_by(student_id=student_id).first()
-
-        if cv is None:
-            return False, "Please upload your CV before applying."
-
-        application = Application(
-            student_id=student_id,
-            opportunity_id=opportunity_id,
-            cover_letter=cover_letter,
-            status=ApplicationStatus.SUBMITTED
-        )
+        if existing:
+            flash("You have already applied for this opportunity.", "error")
+            return redirect(url_for("application.my_applications"))
 
         try:
+            application = Application(
+                student_id=student_id,
+                opportunity_id=opportunity_id,
+                cv_id=cv.cv_id,
+                status=ApplicationStatus.SUBMITTED,
+                cover_letter=""
+            )
+
             db.session.add(application)
             db.session.commit()
 
-            return True, "Application submitted successfully."
-
-        except Exception:
-            db.session.rollback()
-            current_app.logger.exception(
-                "Application submission failed."
+            flash(
+                "Your application was submitted successfully!",
+                "success"
             )
-            return False, "Something went wrong. Please try again."
+
+        except SQLAlchemyError:
+            db.session.rollback()
+            flash(
+                "An error occurred while submitting your application.",
+                "error"
+            )
+
+        return redirect(url_for("application.my_applications"))
+
+    # STUDENT: VIEW MY APPLICATIONS
 
     @staticmethod
-    def my_applications(student_id):
-        applications = Application.query.filter_by(
-            student_id=student_id
-        ).order_by(
-            Application.submitted_at.desc()
-        ).all()
+    def my_applications():
+        student_id = get_current_student_id()
+
+        if student_id is None:
+            flash("Please log in with a student account.", "error")
+            return redirect(url_for("auth.login"))
+
+        applications = (
+            Application.query
+            .filter_by(student_id=student_id)
+            .order_by(Application.submitted_at.desc())
+            .all()
+        )
 
         return render_template(
             "student/my_applications.html",
-            applications=applications,
+            applications=applications
         )
 
-    @staticmethod
-    def withdraw_application(student_id, application_id):
-        application = db.session.get(Application, application_id)
+    # STUDENT: WITHDRAW APPLICATION
 
-        if (
-            application is None
-            or application.student_id != student_id
-        ):
-            return False, "Application not found."
+    @staticmethod
+    def withdraw_application(application_id):
+        student_id = get_current_student_id()
+
+        if student_id is None:
+            flash("Please log in with a student account.", "error")
+            return redirect(url_for("auth.login"))
+
+        application = Application.query.filter_by(
+            application_id=application_id,
+            student_id=student_id
+        ).first_or_404()
 
         if application.status not in (
             ApplicationStatus.SUBMITTED,
             ApplicationStatus.UNDER_REVIEW
         ):
-            return False, "This application can no longer be withdrawn."
+            flash("This application cannot be withdrawn.", "error")
+            return redirect(url_for("application.my_applications"))
 
         try:
             application.status = ApplicationStatus.WITHDRAWN
             db.session.commit()
 
-            return True, "Application withdrawn successfully."
+            flash("Application withdrawn successfully.", "success")
 
-        except Exception:
+        except SQLAlchemyError:
             db.session.rollback()
-            current_app.logger.exception(
-                "Application withdrawal failed."
+            flash(
+                "An error occurred while withdrawing the application.",
+                "error"
             )
-            return False, "Something went wrong. Please try again."
 
+        return redirect(url_for("application.my_applications"))
 
-    @staticmethod
-    def _get_employer():
-        user_id = session.get("user_id")
-
-        if not user_id:
-            return None
-
-        return EmployerProfile.query.filter_by(
-            user_id=user_id
-        ).first()
+    # EMPLOYER: VIEW APPLICANTS
 
     @staticmethod
-    def _get_company_application(application_id, company_id):
-        return (
+    def applicants():
+        company_id = get_current_company_id()
+
+        if company_id is None:
+            flash(
+                "Please log in with an approved company account.",
+                "error"
+            )
+            return redirect(url_for("auth.login"))
+
+        applications = (
+            Application.query
+            .join(Opportunity)
+            .filter(Opportunity.company_id == company_id)
+            .order_by(Application.submitted_at.desc())
+            .all()
+        )
+
+        cvs = {
+            application.student.student_id: application.cv
+            for application in applications
+        }
+
+        opportunities = Opportunity.query.filter_by(
+            company_id=company_id
+        ).all()
+
+        return render_template(
+            "employer/applicants.html",
+            applications=applications,
+            opportunities=opportunities,
+            cvs=cvs
+        )
+
+    # EMPLOYER: ACCEPT OR REJECT APPLICATION
+
+    @staticmethod
+    def update_application(application_id, decision):
+        company_id = get_current_company_id()
+
+        if company_id is None:
+            flash(
+                "Please log in with an approved company account.",
+                "error"
+            )
+            return redirect(url_for("auth.login"))
+
+        application = (
             Application.query
             .join(Opportunity)
             .filter(
                 Application.application_id == application_id,
                 Opportunity.company_id == company_id
             )
-            .first()
+            .first_or_404()
         )
 
-    @staticmethod
-    def applicants():
-        employer = ApplicationController._get_employer()
+        if application.status not in (
+            ApplicationStatus.SUBMITTED,
+            ApplicationStatus.UNDER_REVIEW
+        ):
+            flash("This application has already been reviewed.", "error")
+            return redirect("/employer/applicants")
 
-        if employer is None:
-            return "Company profile not found.", 404
-
-        applications = (
-            Application.query
-            .join(Opportunity)
-            .filter(Opportunity.company_id == employer.company_id)
-            .order_by(Application.submitted_at.desc())
-            .all()
-        )
-
-        opportunities = Opportunity.query.filter_by(
-            company_id=employer.company_id
-        ).all()
-
-        return render_template(
-            "employer/applicants.html",
-            applications=applications,
-            opportunities=opportunities
-        )
-
-    @staticmethod
-    def get_opportunity_applications(opportunity_id):
-        employer = ApplicationController._get_employer()
-
-        if employer is None:
-            return "Company profile not found.", 404
-
-        opportunity = Opportunity.query.filter_by(
-            opportunity_id=opportunity_id,
-            company_id=employer.company_id
-        ).first()
-
-        if opportunity is None:
-            return "Opportunity not found.", 404
-
-        applications = Application.query.filter_by(
-            opportunity_id=opportunity_id
-        ).order_by(
-            Application.submitted_at.desc()
-        ).all()
-
-        return render_template(
-            "employer/applicants.html",
-            applications=applications,
-            opportunities=[opportunity]
-        )
-
-    @staticmethod
-    def get_applicant_cv(application_id):
-        employer = ApplicationController._get_employer()
-
-        if employer is None:
-            return "Company profile not found.", 404
-
-        application = ApplicationController._get_company_application(
-            application_id,
-            employer.company_id
-        )
-
-        if application is None:
-            return "Application not found.", 404
-
-        cv = application.student.cv
-
-        if cv is None:
-            return "Applicant CV not found.", 404
-
-        upload_folder = os.path.realpath(
-            current_app.config.get("UPLOAD_FOLDER", UPLOAD_FOLDER)
-        )
-
-        stored_path = cv.file_path or cv.file_name
-
-        if not stored_path:
-            return "CV file path is missing.", 404
-
-        if os.path.isabs(stored_path):
-            file_path = os.path.realpath(stored_path)
-        else:
-            file_path = os.path.realpath(
-                os.path.join(upload_folder, stored_path)
+        if decision == "accept":
+            new_status = ApplicationStatus.ACCEPTED
+            notification_message = (
+                f"Your application for "
+                f"{application.opportunity.title} has been accepted."
             )
 
-        try:
-            if os.path.commonpath(
-                [upload_folder, file_path]
-            ) != upload_folder:
-                return "Invalid CV file path.", 403
-        except ValueError:
-            return "Invalid CV file path.", 403
+        elif decision == "reject":
+            new_status = ApplicationStatus.REJECTED
+            notification_message = (
+                f"Your application for "
+                f"{application.opportunity.title} has been rejected."
+            )
 
-        if not os.path.isfile(file_path):
-            return "CV file not found on the server.", 404
+        else:
+            flash("Invalid application decision.", "error")
+            return redirect("/employer/applicants")
+
+        try:
+            application.status = new_status
+
+            notification = Notification(
+                user_id=application.student.user_id,
+                message=notification_message,
+                notification_type=NotificationType.APPLICATION_UPDATE
+            )
+
+            db.session.add(notification)
+            db.session.commit()
+
+            flash("Application updated successfully!", "success")
+
+        except SQLAlchemyError:
+            db.session.rollback()
+            flash(
+                "An error occurred while updating the application.",
+                "error"
+            )
+
+        return redirect("/employer/applicants")
+
+    # EMPLOYER: VIEW OR DOWNLOAD APPLICANT CV
+
+    @staticmethod
+    def application_cv(application_id, as_attachment=False):
+        company_id = get_current_company_id()
+
+        if company_id is None:
+            abort(403)
+
+        application = (
+            Application.query
+            .join(Opportunity)
+            .filter(
+                Application.application_id == application_id,
+                Opportunity.company_id == company_id
+            )
+            .first_or_404()
+        )
+
+        cv = application.cv
+
+        if cv is None:
+            abort(404)
+
+        file_path = resolve_cv_path(cv.file_path)
+
+        if not file_path or not os.path.isfile(file_path):
+            abort(404)
+
+        extension = os.path.splitext(file_path)[1].lower()
+
+        if extension not in (".pdf", ".docx"):
+            abort(404)
+
+        if extension != f".{cv.file_type.lower().lstrip('.')}":
+            abort(404)
+
+        if extension == ".pdf":
+            mimetype = "application/pdf"
+        else:
+            mimetype = (
+                "application/vnd.openxmlformats-officedocument."
+                "wordprocessingml.document"
+            )
 
         return send_file(
             file_path,
-            as_attachment=True,
-            download_name=cv.file_name or os.path.basename(file_path)
+            mimetype=mimetype,
+            as_attachment=as_attachment,
+            download_name=os.path.basename(cv.file_name),
+            conditional=True
         )
-
-
-
-    @staticmethod
-    def accept_application(application_id):
-        employer = ApplicationController._get_employer()
-
-        if employer is None:
-            return False, "Company profile not found."
-
-        application = ApplicationController._get_company_application(
-            application_id,
-            employer.company_id
-        )
-
-        if application is None:
-            return False, "Application not found."
-
-        if application.status not in (
-            ApplicationStatus.SUBMITTED,
-            ApplicationStatus.UNDER_REVIEW
-        ):
-            return False, "This application cannot be accepted."
-
-        try:
-            application.status = ApplicationStatus.ACCEPTED
-
-            notification = Notification(
-                user_id=application.student.user_id,
-                message=(
-                    f"Your application for "
-                    f"{application.opportunity.title} has been accepted."
-                ),
-                notification_type=NotificationType.APPLICATION_UPDATE
-            )
-
-            db.session.add(notification)
-            db.session.commit()
-
-            return True, "Application accepted successfully."
-
-        except Exception:
-            db.session.rollback()
-            current_app.logger.exception(
-                "Accepting application failed."
-            )
-            return False, "Something went wrong. Please try again."
-
-
-    @staticmethod
-    def reject_application(application_id):
-        employer = ApplicationController._get_employer()
-
-        if employer is None:
-            return False, "Company profile not found."
-
-        application = ApplicationController._get_company_application(
-            application_id,
-            employer.company_id
-        )
-
-        if application is None:
-            return False, "Application not found."
-
-        if application.status not in (
-            ApplicationStatus.SUBMITTED,
-            ApplicationStatus.UNDER_REVIEW
-        ):
-            return False, "This application cannot be rejected."
-
-        try:
-            application.status = ApplicationStatus.REJECTED
-
-            notification = Notification(
-                user_id=application.student.user_id,
-                message=(
-                    f"Your application for "
-                    f"{application.opportunity.title} has been rejected."
-                ),
-                notification_type=NotificationType.APPLICATION_UPDATE
-            )
-
-            db.session.add(notification)
-            db.session.commit()
-
-            return True, "Application rejected successfully."
-
-        except Exception:
-            db.session.rollback()
-            current_app.logger.exception(
-                "Rejecting application failed."
-            )
-            return False, "Something went wrong. Please try again."

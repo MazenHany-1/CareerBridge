@@ -1,3 +1,75 @@
+
 {% extends "base.html" %}
+
 {% block title %}Find Opportunities{% endblock %}
-{% block content %}<h1>Find Opportunities</h1>{% endblock %}
+
+{% block content %}
+
+<div class="container">
+
+    <h1>Find Opportunities</h1>
+    <p>Explore available jobs and internships at CareerBridge.</p>
+
+    {% if opportunities %}
+
+        <div class="opportunities-list">
+
+            {% for opportunity in opportunities %}
+
+                <div class="opportunity-card">
+
+                    <h2>{{ opportunity.title }}</h2>
+
+                    <p>
+                        <strong>Company:</strong>
+                        {{ opportunity.company.company_name }}
+                    </p>
+
+                    <p>
+                        <strong>Type:</strong>
+                        {{ opportunity.type.value }}
+                    </p>
+
+                    <p>
+                        <strong>Location:</strong>
+                        {{ opportunity.location or "Not specified" }}
+                    </p>
+
+                    <p>
+                        <strong>Category:</strong>
+                        {{ opportunity.category.category_name }}
+                    </p>
+
+                    <p>
+                        <strong>Deadline:</strong>
+                        {{ opportunity.deadline }}
+                    </p>
+
+                    <p>
+                        {{ opportunity.description or "No description available." }}
+                    </p>
+
+                    <a href="{{ url_for(
+                        'opportunity.details',
+                        opportunity_id=opportunity.opportunity_id
+                    ) }}">
+                        View Details
+                    </a>
+
+                </div>
+
+                <hr>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <p>No opportunities are currently available.</p>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

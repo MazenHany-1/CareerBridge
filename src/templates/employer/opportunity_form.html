@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if opportunity %}Edit Opportunity{% else %}Create Opportunity{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <h1>
+        {% if opportunity %}Edit Opportunity{% else %}Create Opportunity{% endif %}
+    </h1>
+
+    <form method="POST">
+
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="mb-3">
+            <label for="title">Title</label>
+            <input
+                type="text"
+                id="title"
+                name="title"
+                class="form-control"
+                maxlength="150"
+                value="{{ opportunity.title if opportunity else '' }}"
+                required
+            >
+        </div>
+
+        <div class="mb-3">
+            <label for="description">Description</label>
+            <textarea
+                name="description"
+                id="description"
+                class="form-control"
+                rows="5"
+                required
+            >{{ opportunity.description if opportunity else '' }}</textarea>
+        </div>
+
+        <div class="mb-3">
+            <label for="requirements">Requirements</label>
+            <textarea
+                name="requirements"
+                id="requirements"
+                class="form-control"
+                rows="5"
+                required
+            >{{ opportunity.requirements if opportunity else '' }}</textarea>
+        </div>
+
+        <div class="mb-3">
+            <label for="location">Location</label>
+            <input
+                type="text"
+                id="location"
+                name="location"
+                class="form-control"
+                maxlength="100"
+                value="{{ opportunity.location if opportunity else '' }}"
+            >
+        </div>
+
+        <div class="mb-3">
+            <label for="opportunity-type">Opportunity Type</label>
+            <select
+                name="type"
+                id="opportunity-type"
+                class="form-control"
+                required
+            >
+                <option value="">Select Type</option>
+
+                {% for item in opportunity_types %}
+                    <option
+                        value="{{ item.name }}"
+                        {% if opportunity and opportunity.type == item %}selected{% endif %}
+                    >
+                        {{ item.value }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label for="category_id">Category</label>
+            <select
+                name="category_id"
+                id="category_id"
+                class="form-control"
+                required
+            >
+                <option value="">Select Category</option>
+
+                {% for category in categories %}
+                    <option
+                        value="{{ category.category_id }}"
+                        {% if opportunity and opportunity.category_id == category.category_id %}selected{% endif %}
+                    >
+                        {{ category.category_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="mb-3" id="duration-group">
+            <label for="duration">Duration</label>
+            <input
+                type="text"
+                name="duration"
+                id="duration"
+                class="form-control"
+                maxlength="50"
+                value="{{ opportunity.duration if opportunity else '' }}"
+            >
+        </div>
+
+        <div class="mb-3">
+            <label for="deadline">Deadline</label>
+            <input
+                type="date"
+                name="deadline"
+                id="deadline"
+                class="form-control"
+                value="{{ opportunity.deadline.isoformat() if opportunity and opportunity.deadline else '' }}"
+                required
+            >
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            {% if opportunity %}Save Changes{% else %}Create Opportunity{% endif %}
+        </button>
+
+        <a href="{{ url_for('opportunity.manage') }}" class="btn btn-secondary">
+            Cancel
+        </a>
+
+    </form>
+
+</div>
+
+<script>
+    const typeSelect = document.getElementById("opportunity-type");
+    const durationInput = document.getElementById("duration");
+    const durationGroup = document.getElementById("duration-group");
+
+    function updateFields() {
+        const selectedType = typeSelect.value;
+        const isInternship = selectedType === "INTERNSHIP";
+
+        durationInput.required = isInternship;
+        durationGroup.style.display = isInternship ? "block" : "none";
+
+        if (!isInternship) {
+            durationInput.value = "";
+        }
+    }
+
+    typeSelect.addEventListener("change", updateFields);
+
+    updateFields();
+</script>
+
+{% endblock %}

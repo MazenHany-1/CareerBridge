@@ -6,20 +6,26 @@ from flask import (
     current_app,
     send_from_directory,
     abort,
-    flash,
-    redirect,
-    url_for,
 )
 
 from src.controllers.employer_profile_controller import EmployerProfileController
 from src.controllers.opportunity_controller import OpportunityController
 from src.controllers.application_controller import ApplicationController
-from src.utils.auth_helpers import role_required
+
+from src.utils.auth_helpers import (
+    role_required,
+    get_current_employer_profile,
+)
 
 
-employer_bp = Blueprint("employer", __name__, url_prefix="/employer")
+employer_bp = Blueprint(
+    "employer",
+    __name__,
+    url_prefix="/employer"
+)
 
-@employer_bp.route("/dashboard")
+
+@employer_bp.route("/dashboard", methods=["GET"])
 @role_required("EMPLOYER")
 def dashboard():
     return EmployerProfileController.dashboard()
@@ -31,91 +37,16 @@ def profile():
     return EmployerProfileController.profile()
 
 
-# ==========================================
-# COMPANY OPPORTUNITIES
-# ==========================================
-
-@employer_bp.route("/opportunities")
+@employer_bp.route("/opportunities", methods=["GET"])
 @role_required("EMPLOYER")
 def opportunities():
     return OpportunityController.manage()
 
 
-@employer_bp.route("/opportunities/jobs/create", methods=["GET", "POST"])
-@role_required("EMPLOYER")
-def create_job():
-    return OpportunityController.create_job()
-
-
-@employer_bp.route(
-    "/opportunities/jobs/<int:opportunity_id>/edit",
-    methods=["GET", "POST"]
-)
-@role_required("EMPLOYER")
-def update_job(opportunity_id):
-    return OpportunityController.update_job(opportunity_id)
-
-
-@employer_bp.route(
-    "/opportunities/jobs/<int:opportunity_id>/close",
-    methods=["POST"]
-)
-@role_required("EMPLOYER")
-def close_job(opportunity_id):
-    return OpportunityController.close_job(opportunity_id)
-
-
-@employer_bp.route(
-    "/opportunities/internships/create",
-    methods=["GET", "POST"]
-)
-@role_required("EMPLOYER")
-def create_internship():
-    return OpportunityController.create_internship()
-
-
-@employer_bp.route(
-    "/opportunities/internships/<int:opportunity_id>/edit",
-    methods=["GET", "POST"]
-)
-@role_required("EMPLOYER")
-def update_internship(opportunity_id):
-    return OpportunityController.update_internship(opportunity_id)
-
-
-@employer_bp.route(
-    "/opportunities/internships/<int:opportunity_id>/close",
-    methods=["POST"]
-)
-@role_required("EMPLOYER")
-def close_internship(opportunity_id):
-    return OpportunityController.close_internship(opportunity_id)
-
-
-@employer_bp.route("/applicants")
+@employer_bp.route("/applicants", methods=["GET"])
 @role_required("EMPLOYER")
 def applicants():
     return ApplicationController.applicants()
-
-
-@employer_bp.route(
-    "/opportunities/<int:opportunity_id>/applicants"
-)
-@role_required("EMPLOYER")
-def opportunity_applicants(opportunity_id):
-    return ApplicationController.get_opportunity_applications(
-        opportunity_id
-    )
-
-
-@employer_bp.route(
-    "/applications/<int:application_id>/cv"
-)
-@role_required("EMPLOYER")
-def applicant_cv(application_id):
-    return ApplicationController.get_applicant_cv(
-        application_id
-    )
 
 
 @employer_bp.route(
@@ -124,13 +55,10 @@ def applicant_cv(application_id):
 )
 @role_required("EMPLOYER")
 def accept_application(application_id):
-    success, message = ApplicationController.accept_application(
-        application_id
+    return ApplicationController.update_application(
+        application_id,
+        "accept"
     )
-
-    flash(message, "success" if success else "error")
-
-    return redirect(url_for("employer.applicants"))
 
 
 @employer_bp.route(
@@ -139,21 +67,56 @@ def accept_application(application_id):
 )
 @role_required("EMPLOYER")
 def reject_application(application_id):
-    success, message = ApplicationController.reject_application(
-        application_id
+    return ApplicationController.update_application(
+        application_id,
+        "reject"
     )
 
-    flash(message, "success" if success else "error")
 
-    return redirect(url_for("employer.applicants"))
+@employer_bp.route(
+    "/applications/<int:application_id>/cv",
+    methods=["GET"]
+)
+@role_required("EMPLOYER")
+def view_applicant_cv(application_id):
+    return ApplicationController.application_cv(
+        application_id,
+        as_attachment=False
+    )
 
-@employer_bp.route("/logo/<filename>")
+
+@employer_bp.route(
+    "/applications/<int:application_id>/cv/download",
+    methods=["GET"]
+)
+@role_required("EMPLOYER")
+def download_applicant_cv(application_id):
+    return ApplicationController.application_cv(
+        application_id,
+        as_attachment=True
+    )
+
+
+@employer_bp.route("/logo/<filename>", methods=["GET"])
 @role_required("EMPLOYER")
 def company_logo(filename):
+
+    company = get_current_employer_profile()
+
+    if company is None:
+        abort(403)
+
+    # Prevent directory traversal
     if filename != os.path.basename(filename):
         abort(404)
 
+    # Ensure the logo belongs to the logged-in company
+    if company.logo != filename:
+        abort(404)
+
+    upload_folder = current_app.config["UPLOAD_FOLDER"]
+
     return send_from_directory(
-        current_app.config["UPLOAD_FOLDER"],
+        upload_folder,
         filename
     )

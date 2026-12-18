@@ -1,3 +1,113 @@
 {% extends "base.html" %}
-{% block title %}Employer Profile{% endblock %}
-{% block content %}<h1>Employer Profile</h1>{% endblock %}
+
+{% block title %}Company Profile | CareerBridge{% endblock %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <h1>Company Profile</h1>
+    <p>View and update your company information.</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ 'danger' if category == 'error' else category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    <form
+        method="POST"
+        action="{{ url_for('employer.profile') }}"
+        enctype="multipart/form-data"
+    >
+
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="mb-3">
+            <label for="company_name">Company Name</label>
+            <input
+                type="text"
+                class="form-control"
+                id="company_name"
+                name="company_name"
+                maxlength="150"
+                value="{{ employer_profile.company_name or '' }}"
+                required
+                placeholder="Enter company name"
+            >
+        </div>
+
+        <div class="mb-3">
+            <label for="website">Website</label>
+            <input
+                type="url"
+                class="form-control"
+                id="website"
+                name="website"
+                maxlength="255"
+                value="{{ employer_profile.website or '' }}"
+                placeholder="https://example.com"
+            >
+        </div>
+
+        <div class="mb-3">
+            <label for="description">Company Description</label>
+            <textarea
+                class="form-control"
+                id="description"
+                name="description"
+                rows="5"
+                placeholder="Tell us about your company"
+            >{{ employer_profile.description or '' }}</textarea>
+        </div>
+
+        <div class="mb-3">
+            <label for="contact_info">Contact Information</label>
+            <textarea
+                class="form-control"
+                id="contact_info"
+                name="contact_info"
+                rows="3"
+                maxlength="255"
+                placeholder="Enter contact information"
+            >{{ employer_profile.contact_info or '' }}</textarea>
+        </div>
+
+        <div class="mb-3">
+            <label for="logo">Company Logo</label>
+            <input
+                type="file"
+                class="form-control"
+                id="logo"
+                name="logo"
+                accept=".png,.jpg,.jpeg,.webp"
+            >
+            <small class="text-muted">
+                Allowed formats: PNG, JPG, JPEG, WEBP.
+            </small>
+        </div>
+
+        {% if employer_profile.logo %}
+            <div class="mb-3">
+                <p>Current Company Logo:</p>
+
+                <img
+                    src="{{ url_for('employer.logo', filename=employer_profile.logo) }}"
+                    alt="Company Logo"
+                    width="120"
+                    class="img-thumbnail"
+                >
+            </div>
+        {% endif %}
+
+        <button type="submit" class="btn btn-primary">
+            Save Profile
+        </button>
+
+    </form>
+
+</div>
+
+{% endblock %}
