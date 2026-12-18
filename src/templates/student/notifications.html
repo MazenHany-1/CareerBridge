@@ -1,5 +1,8 @@
+
 {% extends "base.html" %}
-{% block title %}Notifications{% endblock %}
+
+{% block title %}Notifications - CareerBridge{% endblock %}
+
 {% block content %}
 
 <div class="container mt-4">
@@ -13,55 +16,41 @@
 
     {% for notification in notifications %}
 
-        <div class="card p-3 mb-3
+        <div class="card p-3 mb-3">
+
+            <p>{{ notification.message }}</p>
+
+            <small>
+                {{ notification.created_at.strftime('%Y-%m-%d %H:%M') }}
+            </small>
+
+            <p>
+                <strong>Type:</strong>
+                {{ notification.notification_type.value if notification.notification_type else 'General' }}
+            </p>
+
             {% if notification.read_at is none %}
-                border-primary
-            {% endif %}">
 
-            <div class="d-flex justify-content-between align-items-start">
+                <span class="badge bg-primary">New</span>
 
-                <div>
-                    <p>{{ notification.message }}</p>
+                <form method="POST"
+                      action="{{ url_for('notification.mark_as_read', notification_id=notification.notification_id) }}">
 
-                    <small class="text-muted">
-                        {{ notification.created_at.strftime('%Y-%m-%d %H:%M') }}
-                    </small>
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
 
-                    {% if notification.notification_type %}
-                        <p class="mt-2">
-                            <small>
-                                Type: {{ notification.notification_type.value }}
-                            </small>
-                        </p>
-                    {% endif %}
-                </div>
+                    <button type="submit" class="btn btn-primary mt-2">
+                        Mark as Read
+                    </button>
 
-                <div>
-                    {% if notification.read_at is none %}
+                </form>
 
-                        <span class="badge bg-primary">
-                            New
-                        </span>
+            {% else %}
 
-                        <form
-                            method="POST"
-                            action="{{ url_for('notification.mark_as_read', notification_id=notification.notification_id) }}"
-                        >
-                            <button type="submit" class="btn btn-sm btn-outline-primary mt-2">
-                                Mark as Read
-                            </button>
-                        </form>
+                <span class="badge bg-secondary">Read</span>
 
-                    {% else %}
-
-                        <span class="badge bg-secondary">
-                            Read
-                        </span>
-
-                    {% endif %}
-                </div>
-
-            </div>
+            {% endif %}
 
         </div>
 

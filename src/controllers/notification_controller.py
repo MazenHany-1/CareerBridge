@@ -1,8 +1,14 @@
+
 from datetime import datetime
+
 from flask import (
-    render_template, session, flash,
-    redirect, url_for
+    render_template,
+    session,
+    flash,
+    redirect,
+    url_for,
 )
+
 from sqlalchemy.exc import SQLAlchemyError
 
 from src.extensions import db
@@ -13,17 +19,17 @@ class NotificationController:
 
     @staticmethod
     def notifications():
-
         user_id = session.get("user_id")
 
         if not user_id:
             return redirect(url_for("auth.login"))
 
-        notifications = Notification.query.filter_by(
-            user_id=user_id
-        ).order_by(
-            Notification.created_at.desc()
-        ).all()
+        notifications = (
+            Notification.query
+            .filter_by(user_id=user_id)
+            .order_by(Notification.created_at.desc())
+            .all()
+        )
 
         unread_count = sum(
             1 for notification in notifications
@@ -38,7 +44,6 @@ class NotificationController:
 
     @staticmethod
     def mark_as_read(notification_id):
-
         user_id = session.get("user_id")
 
         if not user_id:

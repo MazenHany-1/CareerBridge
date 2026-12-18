@@ -32,11 +32,11 @@ class OpportunityController:
         return render_template(
             "student/opportunity_details.html",
             opportunity=opportunity,
-            opportunity_id=opportunity_id
+            opportunity_id=opportunity_id,
+            today=date.today()
         )
 
     # Member 2: Manage company opportunities
-    # Supports both company_id-based routes and session-based routes.
     @staticmethod
     def manage(company_id=None):
 
