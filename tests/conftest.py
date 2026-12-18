@@ -33,6 +33,7 @@ from src.views.opportunity_views import opportunity_bp
 from src.views.application_views import application_bp
 from src.views.notification_views import notification_bp
 from src.views.message_views import message_bp
+from src.views.employer_views import employer_bp
 
 
 @pytest.fixture
@@ -64,6 +65,7 @@ def app(tmp_path):
     app.register_blueprint(application_bp)
     app.register_blueprint(notification_bp)
     app.register_blueprint(message_bp)
+    app.register_blueprint(employer_bp)
 
     # Test-only routes required by base.html
     @app.route("/")
@@ -73,10 +75,6 @@ def app(tmp_path):
     @app.route("/student/dashboard", endpoint="student.dashboard")
     def test_student_dashboard():
         return "Student Dashboard"
-
-    @app.route("/employer/dashboard", endpoint="employer.dashboard")
-    def test_employer_dashboard():
-        return "Employer Dashboard"
 
     with app.app_context():
         db.create_all()

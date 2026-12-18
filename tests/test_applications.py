@@ -239,3 +239,62 @@ def test_student_cannot_mark_another_users_notification_as_read(
 
     db.session.refresh(notification)
     assert notification.read_at is None
+
+def test_employer_rejects_application_and_notifies_student(
+    client, student, company, cv, opportunity
+):
+    application = Application(
+        student_id=student.student_id,
+        opportunity_id=opportunity.opportunity_id,
+        cv_id=cv.cv_id,
+        status=ApplicationStatus.SUBMITTED,
+    )
+    db.session.add(application)
+    db.session.commit()
+
+    login_employer(client, company)
+
+    response = client.post(
+        f"/employer/applications/{application.application_id}/reject"
+    )
+
+    assert response.status_code == 302
+
+    db.session.refresh(application)
+    assert application.status == ApplicationStatus.REJECTED
+
+    notification = Notification.query.filter_by(
+        user_id=student.user_id,
+        notification_type=NotificationType.APPLICATION_UPDATE,
+    ).first()
+
+    assert notification is not None
+    assert notification.message == "Your application has been rejected."
+
+
+def test_employer_can_view_and_mark_own_notifications(
+    client, company
+):
+    notification = Notification(
+        user_id=company.user_id,
+        message="A new application has been submitted.",
+        notification_type=NotificationType.APPLICATION_UPDATE,
+    )
+    db.session.add(notification)
+    db.session.commit()
+
+    login_employer(client, company)
+
+    response = client.get("/notifications/")
+
+    assert response.status_code == 200
+    assert b"A new application has been submitted." in response.data
+
+    response = client.post(
+        f"/notifications/{notification.notification_id}/read"
+    )
+
+    assert response.status_code == 302
+
+    db.session.refresh(notification)
+    assert notification.read_at is not None
