@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Opportunity Details</title>
+</head>
+<body>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <p class="{{ category }}">{{ message }}</p>
+    {% endfor %}
+  {% endwith %}
+
+  {% if opportunity %}
+    <h1>{{ opportunity.title }}</h1>
+    <p>{{ opportunity.type }} · {{ opportunity.location }} · Deadline: {{ opportunity.deadline }}</p>
+    <h3>Description</h3>
+    <p>{{ opportunity.description }}</p>
+    <h3>Requirements</h3>
+    <p>{{ opportunity.requirements }}</p>
+
+    {% if already_applied %}
+      <p><strong>You have already applied to this opportunity.</strong></p>
+    {% elif opportunity.status == 'Open' %}
+      <form method="post" action="{{ url_for('application.apply', opportunity_id=opportunity.opportunity_id) }}">
+        <textarea name="cover_letter" placeholder="Cover letter (optional)"></textarea>
+        <button type="submit">Apply</button>
+      </form>
+    {% else %}
+      <p>This opportunity is closed.</p>
+    {% endif %}
+  {% else %}
+    <p>Opportunity not found.</p>
+  {% endif %}
+
+  <p><a href="{{ url_for('application.opportunity_search') }}">Back to search</a></p>
+</body>
+</html>

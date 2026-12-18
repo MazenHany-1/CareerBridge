@@ -1,180 +1,122 @@
 
-{% extends "base.html" %}
+import os
 
-{% block title %}CV Management - CareerBridge{% endblock %}
+from flask import (
+    Blueprint,
+    request,
+    redirect,
+    url_for,
+    flash,
+    send_file,
+    abort,
+)
 
-{% block content %}
+from src.controllers.cv_controller import (
+    CVController,
+    resolve_cv_path,
+)
+from src.utils.auth_helpers import get_current_student_id
 
-<div class="cv-container">
 
-    <h1>My CV</h1>
+cv_bp = Blueprint(
+    "cv",
+    __name__,
+    url_prefix="/student/cv"
+)
 
-    <p>
-        Upload your CV or replace your current one.
-        Accepted formats: PDF and DOCX.
-        Maximum size: 5 MB.
-    </p>
-    <div class="cv-card">
 
-        <h2>Current CV</h2>
+ALLOWED_EXTENSIONS = {
+    ".pdf": "application/pdf",
+    ".docx": (
+        "application/vnd.openxmlformats-officedocument."
+        "wordprocessingml.document"
+    ),
+}
 
-        {% if cv %}
 
-            <p>
-                <strong>File name:</strong>
-                {{ cv.file_name }}
-            </p>
+def _get_authenticated_student():
+    student_id = get_current_student_id()
 
-            <p>
-                <strong>File type:</strong>
-                {{ cv.file_type|upper }}
-            </p>
+    if student_id is None:
+        abort(401, description="Student login is required.")
 
-            <p>
-                <strong>File size:</strong>
-                {{ "%.2f"|format(cv.file_size / 1024 / 1024) }} MB
-            </p>
+    return student_id
 
-            <p>
-                <strong>Uploaded at:</strong>
-                {{ cv.uploaded_at.strftime("%Y-%m-%d %H:%M") }}
-            </p>
 
-            <div class="cv-actions">
+def _send_current_cv(as_attachment=False):
+    student_id = _get_authenticated_student()
 
-                <a
-                    href="{{ url_for('cv.view_cv') }}"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    View CV
-                </a>
+    cv = CVController.get_cv(student_id)
 
-                <a href="{{ url_for('cv.download_cv') }}">
-                    Download CV
-                </a>
+    if cv is None:
+        abort(404, description="CV not found.")
 
-            </div>
+    file_path = resolve_cv_path(cv.file_path)
 
-            <form
-                method="POST"
-                action="{{ url_for('cv.delete_cv') }}"
-                onsubmit="return confirm('Are you sure you want to delete your CV?');"
-            >
+    if not file_path or not os.path.isfile(file_path):
+        abort(404, description="CV file does not exist.")
 
-                <input
-                    type="hidden"
-                    name="csrf_token"
-                    value="{{ csrf_token() }}"
-                >
+    extension = os.path.splitext(file_path)[1].lower()
 
-                <button type="submit">
-                    Delete CV
-                </button>
+    if extension not in ALLOWED_EXTENSIONS:
+        abort(404, description="Unsupported CV file type.")
 
-            </form>
+    stored_type = str(cv.file_type).lower().lstrip(".")
 
-        {% else %}
+    if stored_type != extension.lstrip("."):
+        abort(404, description="CV file type mismatch.")
 
-            <p>You haven't uploaded a CV yet.</p>
+    return send_file(
+        file_path,
+        mimetype=ALLOWED_EXTENSIONS[extension],
+        as_attachment=as_attachment,
+        download_name=os.path.basename(cv.file_name),
+        conditional=True,
+    )
 
-        {% endif %}
 
-    </div>
+@cv_bp.route("/", methods=["GET"])
+def manage_cv():
+    student_id = _get_authenticated_student()
+    return CVController.manage_cv(student_id)
 
-    <div class="cv-card">
 
-        <h2>
-            {% if cv %}
-                Replace CV
-            {% else %}
-                Upload CV
-            {% endif %}
-        </h2>
+@cv_bp.route("/upload", methods=["POST"])
+def upload_cv():
+    student_id = _get_authenticated_student()
 
-        <form
-            action="{{ url_for('cv.upload_cv') }}"
-            method="POST"
-            enctype="multipart/form-data"
-        >
+    uploaded_file = request.files.get("cv_file")
 
-            <input
-                type="hidden"
-                name="csrf_token"
-                value="{{ csrf_token() }}"
-            >
+    if uploaded_file is None or not uploaded_file.filename:
+        flash("Please select a CV file.", "error")
+        return redirect(url_for("cv.manage_cv"))
 
-            <label for="cv_file">
-                Choose your CV:
-            </label>
+    success, message = CVController.upload_cv(
+        student_id,
+        uploaded_file
+    )
 
-            <input
-                type="file"
-                id="cv_file"
-                name="cv_file"
-                accept=".pdf,.docx"
-                required
-            >
+    flash(message, "success" if success else "error")
 
-            <p id="file-info" aria-live="polite">
-                PDF or DOCX only. Maximum size: 5 MB.
-            </p>
+    return redirect(url_for("cv.manage_cv"))
 
-            <button type="submit">
-                {% if cv %}
-                    Replace CV
-                {% else %}
-                    Upload CV
-                {% endif %}
-            </button>
 
-        </form>
+@cv_bp.route("/view", methods=["GET"])
+def view_cv():
+    return _send_current_cv(as_attachment=False)
 
-    </div>
 
-</div>
+@cv_bp.route("/download", methods=["GET"])
+def download_cv():
+    return _send_current_cv(as_attachment=True)
 
-<script>
-    const cvInput = document.getElementById("cv_file");
-    const fileInfo = document.getElementById("file-info");
 
-    cvInput.addEventListener("change", function () {
+@cv_bp.route("/delete", methods=["POST"])
+def delete_cv():
+    student_id = _get_authenticated_student()
 
-        const file = this.files[0];
+    success, message = CVController.delete_cv(student_id)
 
-        if (!file) {
-            fileInfo.textContent =
-                "PDF or DOCX only. Maximum size: 5 MB.";
-            return;
-        }
+    flash(message, "success" if success else "error")
 
-        const allowedExtensions = ["pdf", "docx"];
-        const extension = file.name.split(".").pop().toLowerCase();
-
-        if (!allowedExtensions.includes(extension)) {
-            fileInfo.textContent =
-                "Invalid file type. Please select a PDF or DOCX file.";
-            this.value = "";
-            return;
-        }
-
-        if (file.size > 5 * 1024 * 1024) {
-            fileInfo.textContent =
-                "File is too large. Maximum size is 5 MB.";
-            this.value = "";
-            return;
-        }
-
-        if (file.size === 0) {
-            fileInfo.textContent = "The selected file is empty.";
-            this.value = "";
-            return;
-        }
-
-        fileInfo.textContent =
-            "Selected: " + file.name +
-            " (" + (file.size / 1024 / 1024).toFixed(2) + " MB)";
-    });
-</script>
-
-{% endblock %}
+    return redirect(url_for("cv.manage_cv"))

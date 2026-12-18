@@ -1,44 +1,159 @@
+
 {% extends "base.html" %}
-{% block title %}Student Profile | CareerBridge{% endblock %}
+
+{% block title %}Student Profile - CareerBridge{% endblock %}
+
 {% block content %}
 
-<h1>Student Profile</h1>
-<p>View and update your academic information.</p>
+<div class="container mt-4">
 
-<form method="POST" action="{{ url_for('student.profile') }}">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <div>
-        <label for="university">University</label>
-        <input
-            type="text"
-            id="university"
-            name="university"
-            value="{{ student_profile.university or '' }}"
-            placeholder="Enter your university">
+    <h1>Student Profile</h1>
+
+    <p>View and update your personal and academic information.</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ 'danger' if category == 'error' else category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    <div class="card shadow-sm p-4 mt-3">
+
+        <h4>Personal Information</h4>
+
+        <p>
+            <strong>Name:</strong>
+            {{ user.name if user else '-' }}
+        </p>
+
+        <p>
+            <strong>Email:</strong>
+            {{ user.email if user else '-' }}
+        </p>
+
+        <hr>
+
+        <h4>Academic Information</h4>
+
+        <form method="POST" action="{{ url_for('student.profile') }}">
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <div class="mb-3">
+                <label for="university" class="form-label">
+                    University
+                </label>
+
+                <input
+                    type="text"
+                    class="form-control"
+                    id="university"
+                    name="university"
+                    value="{{ student_profile.university or '' }}"
+                    maxlength="255"
+                    placeholder="Enter your university"
+                >
+            </div>
+
+            <div class="mb-3">
+                <label for="major" class="form-label">
+                    Major
+                </label>
+
+                <input
+                    type="text"
+                    class="form-control"
+                    id="major"
+                    name="major"
+                    value="{{ student_profile.major or '' }}"
+                    maxlength="255"
+                    placeholder="Enter your major"
+                >
+            </div>
+
+            <div class="mb-3">
+                <label for="graduation_year" class="form-label">
+                    Graduation Year
+                </label>
+
+                <input
+                    type="number"
+                    class="form-control"
+                    id="graduation_year"
+                    name="graduation_year"
+                    value="{{ student_profile.graduation_year or '' }}"
+                    min="2000"
+                    max="2100"
+                    placeholder="e.g. 2027"
+                >
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Save Profile
+            </button>
+
+        </form>
+
+        <hr>
+
+        <h4>My CV</h4>
+
+        {% if cv %}
+
+            <p>
+                <strong>File name:</strong>
+                {{ cv.file_name }}
+            </p>
+
+            <p>
+                <strong>File type:</strong>
+                {{ cv.file_type|upper }}
+            </p>
+
+            <p>
+                <strong>Uploaded at:</strong>
+                {{ cv.uploaded_at.strftime('%Y-%m-%d') if cv.uploaded_at else '-' }}
+            </p>
+
+            <a
+                href="{{ url_for('cv.view_cv') }}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-outline-primary btn-sm"
+            >
+                View CV
+            </a>
+
+            <a
+                href="{{ url_for('cv.download_cv') }}"
+                class="btn btn-outline-success btn-sm"
+            >
+                Download CV
+            </a>
+
+        {% else %}
+
+            <p class="text-muted">
+                You have not uploaded a CV yet.
+            </p>
+
+        {% endif %}
+
+        <a
+            href="{{ url_for('cv.manage_cv') }}"
+            class="btn btn-secondary mt-3"
+        >
+            Manage My CV
+        </a>
+
     </div>
 
-    <div>
-        <label for="major">Major</label>
-        <input
-            type="text"
-            id="major"
-            name="major"
-            value="{{ student_profile.major or '' }}"
-            placeholder="Enter your major">
-    </div>
+</div>
 
-    <div>
-        <label for="graduation_year">Graduation Year</label>
-        <input
-            type="number"
-            id="graduation_year"
-            name="graduation_year"
-            value="{{ student_profile.graduation_year or '' }}"
-            min="2000"
-            max="2100"
-            placeholder="e.g. 2027">
-    </div>
-
-    <button type="submit">Save Profile</button>
-</form>
 {% endblock %}

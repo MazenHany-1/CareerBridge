@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Search Opportunities</title>
+</head>
+<body>
+  <h1>Search Opportunities</h1>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <p class="{{ category }}">{{ message }}</p>
+    {% endfor %}
+  {% endwith %}
+
+  <form method="get" action="{{ url_for('application.opportunity_search') }}">
+    <input type="text" name="q" placeholder="Keyword" value="{{ request.args.get('q', '') }}">
+    <select name="type">
+      <option value="">All types</option>
+      <option value="Job">Job</option>
+      <option value="Internship">Internship</option>
+    </select>
+    <select name="category">
+      <option value="">All categories</option>
+      {% for c in categories %}
+        <option value="{{ c.category_id }}">{{ c.name }}</option>
+      {% endfor %}
+    </select>
+    <input type="text" name="location" placeholder="Location" value="{{ request.args.get('location', '') }}">
+    <button type="submit">Search</button>
+  </form>
+
+  {% for o in opportunities %}
+    <div class="card">
+      <h3>{{ o.title }}</h3>
+      <p>{{ o.type }} · {{ o.location }} · Deadline: {{ o.deadline }}</p>
+      <a href="{{ url_for('application.opportunity_details', opportunity_id=o.opportunity_id) }}">View Details</a>
+    </div>
+  {% else %}
+    <p>No opportunities match your search.</p>
+  {% endfor %}
+</body>
+</html>

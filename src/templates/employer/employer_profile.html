@@ -1,0 +1,87 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <h2>Company Profile</h2>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ 'danger' if category == 'error' else category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST"
+          action="{{ url_for('employer.profile') }}"
+          enctype="multipart/form-data">
+
+        <div class="mb-3">
+            <label>Company Name</label>
+            <input
+                type="text"
+                name="company_name"
+                class="form-control"
+                value="{{ employer_profile.company_name or '' }}"
+                maxlength="150"
+                required>
+        </div>
+
+        <div class="mb-3">
+            <label>Website</label>
+            <input
+                type="url"
+                name="website"
+                class="form-control"
+                value="{{ employer_profile.website or '' }}">
+        </div>
+
+        <div class="mb-3">
+            <label>Description</label>
+            <textarea
+                name="description"
+                class="form-control"
+                rows="4">{{ employer_profile.description or '' }}</textarea>
+        </div>
+
+        <div class="mb-3">
+            <label>Contact Information</label>
+            <input
+                type="text"
+                name="contact_info"
+                class="form-control"
+                value="{{ employer_profile.contact_info or '' }}"
+                maxlength="255">
+        </div>
+
+        <div class="mb-3">
+            <label>Company Logo</label>
+
+            {% if employer_profile.logo %}
+                <div class="mb-2">
+                    <img
+                        src="{{ url_for('employer.company_logo', filename=employer_profile.logo) }}"
+                        alt="Company Logo"
+                        width="120">
+                </div>
+            {% endif %}
+
+            <input
+                type="file"
+                name="logo"
+                class="form-control"
+                accept=".png,.jpg,.jpeg,.webp">
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Save Changes
+        </button>
+
+    </form>
+
+</div>
+
+{% endblock %}

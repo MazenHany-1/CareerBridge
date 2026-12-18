@@ -1,3 +1,4 @@
+
 import os
 import uuid
 import zipfile
@@ -6,17 +7,20 @@ import xml.etree.ElementTree as ET
 from flask import current_app
 from werkzeug.utils import secure_filename
 
+
+UPLOAD_FOLDER = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "uploads"
+)
+
 ALLOWED_EXTENSIONS = {"pdf", "docx"}
 ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 
 MAX_FILE_SIZE = 5 * 1024 * 1024
-
 MAX_DOCX_UNCOMPRESSED_SIZE = 25 * 1024 * 1024
 
 IMAGE_SIGNATURES = {
-    "png": lambda data: data.startswith(
-        b"\x89PNG\r\n\x1a\n"
-    ),
+    "png": lambda data: data.startswith(b"\x89PNG\r\n\x1a\n"),
     "jpg": lambda data: data.startswith(b"\xff\xd8\xff"),
     "jpeg": lambda data: data.startswith(b"\xff\xd8\xff"),
     "webp": lambda data: (
@@ -28,27 +32,24 @@ IMAGE_SIGNATURES = {
 
 
 def get_upload_folder():
-    """Get the configured upload folder."""
-    upload_folder = current_app.config["UPLOAD_FOLDER"]
+    upload_folder = current_app.config.get(
+        "UPLOAD_FOLDER",
+        UPLOAD_FOLDER
+    )
 
     if not os.path.isabs(upload_folder):
         project_root = os.path.abspath(
             os.path.join(current_app.root_path, "..")
         )
-        upload_folder = os.path.join(
-            project_root,
-            upload_folder
-        )
+        upload_folder = os.path.join(project_root, upload_folder)
 
     upload_folder = os.path.realpath(upload_folder)
-
     os.makedirs(upload_folder, exist_ok=True)
 
     return upload_folder
 
 
 def get_max_file_size():
-    """Get the maximum allowed upload size."""
     return int(
         current_app.config.get(
             "MAX_CONTENT_LENGTH",
@@ -58,23 +59,34 @@ def get_max_file_size():
 
 
 def get_extension(filename):
-    """Return a lowercase file extension."""
     if not filename or "." not in filename:
         return ""
 
     return filename.rsplit(".", 1)[1].lower()
 
 
-def is_allowed_file(filename):
-    """Check whether a CV extension is allowed."""
+def get_safe_filename(filename):
+    if not filename:
+        return ""
+
+    return secure_filename(filename)
+
+
+def allowed_file(filename):
     return get_extension(filename) in ALLOWED_EXTENSIONS
 
 
-def validate_file(file):
-    """Validate PDF and DOCX files by size and content."""
+def is_allowed_file(filename):
+    return allowed_file(filename)
 
+
+def allowed_image_file(filename):
+    return get_extension(filename) in ALLOWED_IMAGE_EXTENSIONS
+
+
+def validate_file(file):
     if file is None or not file.filename:
-        return False, "Please select a file."
+        return False, "Please select a CV file."
 
     safe_name = secure_filename(file.filename)
 
@@ -108,7 +120,9 @@ def validate_file(file):
 
         elif extension == "docx":
             if not zipfile.is_zipfile(stream):
-                return False, "The uploaded DOCX file is invalid."
+                return False, (
+                    "The uploaded DOCX file is corrupted or invalid."
+                )
 
             stream.seek(0)
 
@@ -135,8 +149,7 @@ def validate_file(file):
 
                 for xml_name in required_files:
                     try:
-                        xml_data = docx.read(xml_name)
-                        ET.fromstring(xml_data)
+                        ET.fromstring(docx.read(xml_name))
                     except (ET.ParseError, KeyError):
                         return False, "The DOCX file contains invalid XML."
 
@@ -152,19 +165,7 @@ def validate_file(file):
     return True, "File is valid."
 
 
-def get_safe_filename(filename):
-    if not filename:
-        return ""
-
-    return secure_filename(filename)
-
-
-def allowed_file(filename):
-    return get_extension(filename) in ALLOWED_IMAGE_EXTENSIONS
-
-
 def validate_image_file(file):
-
     if file is None or not file.filename:
         return False, "Please select an image."
 
@@ -209,7 +210,41 @@ def validate_image_file(file):
     return True, "Image is valid."
 
 
-def save_uploaded_image(file):
+def _save_file(file, extension, upload_folder=None):
+    destination = upload_folder or get_upload_folder()
+    os.makedirs(destination, exist_ok=True)
+
+    filename = f"{uuid.uuid4().hex}.{extension}"
+    file_path = os.path.join(destination, filename)
+
+    try:
+        file.save(file_path)
+
+        if not os.path.isfile(file_path):
+            raise OSError("File was not saved.")
+
+        return filename
+
+    except Exception:
+        if os.path.isfile(file_path):
+            os.remove(file_path)
+
+        raise
+
+
+def save_uploaded_cv(file, upload_folder=None):
+    is_valid, message = validate_file(file)
+
+    if not is_valid:
+        raise ValueError(message)
+
+    safe_name = secure_filename(file.filename)
+    extension = get_extension(safe_name)
+
+    return _save_file(file, extension, upload_folder)
+
+
+def save_uploaded_image(file, upload_folder=None):
     is_valid, message = validate_image_file(file)
 
     if not is_valid:
@@ -218,27 +253,24 @@ def save_uploaded_image(file):
     safe_name = secure_filename(file.filename)
     extension = get_extension(safe_name)
 
-    upload_folder = get_upload_folder()
+    return _save_file(file, extension, upload_folder)
 
-    filename = f"{uuid.uuid4().hex}.{extension}"
 
-    file_path = os.path.join(upload_folder, filename)
+def extract_zip_file(zip_path, destination):
+    os.makedirs(destination, exist_ok=True)
 
-    try:
-        file.save(file_path)
+    destination = os.path.realpath(destination)
 
-        if not os.path.isfile(file_path):
-            raise OSError("Image file was not saved.")
+    with zipfile.ZipFile(zip_path, "r") as zip_ref:
 
-        return filename
-
-    except Exception:
-        try:
-            if os.path.isfile(file_path):
-                os.remove(file_path)
-        except OSError:
-            current_app.logger.warning(
-                exc_info=True
+        for member in zip_ref.infolist():
+            target = os.path.realpath(
+                os.path.join(destination, member.filename)
             )
 
-        raise
+            if os.path.commonpath([destination, target]) != destination:
+                raise ValueError("Invalid ZIP file path.")
+
+        zip_ref.extractall(destination)
+
+    return destination
