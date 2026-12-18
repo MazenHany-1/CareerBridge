@@ -1,8 +1,11 @@
+
 from flask_wtf.csrf import CSRFProtect
 from flask import Flask, redirect, url_for, session
 from sqlalchemy import text
+
 from src.config import Config
 from src.extensions import db
+from src.models.notification import Notification
 
 from src.views.auth_views import auth_bp
 from src.views.student_views import student_bp
@@ -19,11 +22,14 @@ def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
 
+    # CSRF Protection
     csrf = CSRFProtect()
     csrf.init_app(app)
 
+    # Database Initialization
     db.init_app(app)
 
+    # Register Blueprints
     blueprints = [
         auth_bp,
         student_bp,
@@ -39,7 +45,25 @@ def create_app():
     for blueprint in blueprints:
         app.register_blueprint(blueprint)
 
+    # Inject unread notification count into all templates
+    @app.context_processor
+    def inject_unread_notifications():
+        user_id = session.get("user_id")
+        role = session.get("role")
 
+        unread_count = 0
+
+        if user_id and role in ("STUDENT", "EMPLOYER"):
+            unread_count = Notification.query.filter_by(
+                user_id=user_id,
+                read_at=None
+            ).count()
+
+        return {
+            "unread_notifications_count": unread_count
+        }
+
+    # Home Route
     @app.route("/")
     def home():
         if "user_id" not in session:
@@ -59,12 +83,13 @@ def create_app():
         session.clear()
         return redirect(url_for("auth.login"))
 
-
+    # Database Connection Check
     @app.route("/db-check")
     def db_check():
         try:
             db.session.execute(text("SELECT 1"))
             return "MySQL database connection successful!"
+
         except Exception:
             app.logger.exception("Database connection failed")
             return "Database connection failed", 500
@@ -76,4 +101,8 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=False)
+    app.run(
+        host="127.0.0.1",
+        port=5000,
+        debug=False
+    )

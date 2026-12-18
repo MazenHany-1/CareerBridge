@@ -1,5 +1,6 @@
 
 import os
+import traceback
 from datetime import date
 
 from flask import (
@@ -92,6 +93,7 @@ class ApplicationController:
             application = Application(
                 student_id=student.student_id,
                 opportunity_id=opportunity_id,
+                cv_id=student.cv.cv_id,
                 status=ApplicationStatus.SUBMITTED,
                 cover_letter=""
             )
@@ -105,10 +107,17 @@ class ApplicationController:
             )
 
         except IntegrityError:
+            print("\n========== APPLICATION INTEGRITY ERROR ==========")
+            traceback.print_exc()
             db.session.rollback()
-            flash("You have already applied for this opportunity.", "error")
+            flash(
+                "You have already applied for this opportunity.",
+                "error"
+            )
 
         except SQLAlchemyError:
+            print("\n========== APPLICATION DATABASE ERROR ==========")
+            traceback.print_exc()
             db.session.rollback()
             flash(
                 "An error occurred while submitting your application.",

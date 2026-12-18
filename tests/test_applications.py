@@ -37,6 +37,7 @@ def test_student_can_apply(client, student, cv, opportunity):
     ).first()
 
     assert application is not None
+    assert application.cv_id == cv.cv_id
     assert application.status == ApplicationStatus.SUBMITTED
 
 
@@ -108,6 +109,7 @@ def test_student_can_view_own_applications(
     application = Application(
         student_id=student.student_id,
         opportunity_id=opportunity.opportunity_id,
+        cv_id=cv.cv_id,
         status=ApplicationStatus.SUBMITTED,
     )
     db.session.add(application)
@@ -127,6 +129,7 @@ def test_student_can_withdraw_own_application(
     application = Application(
         student_id=student.student_id,
         opportunity_id=opportunity.opportunity_id,
+        cv_id=cv.cv_id,
         status=ApplicationStatus.SUBMITTED,
     )
     db.session.add(application)
@@ -150,6 +153,7 @@ def test_student_cannot_withdraw_accepted_application(
     application = Application(
         student_id=student.student_id,
         opportunity_id=opportunity.opportunity_id,
+        cv_id=cv.cv_id,
         status=ApplicationStatus.ACCEPTED,
     )
     db.session.add(application)
@@ -171,6 +175,7 @@ def test_employer_accepts_application_and_notifies_student(
     application = Application(
         student_id=student.student_id,
         opportunity_id=opportunity.opportunity_id,
+        cv_id=cv.cv_id,
         status=ApplicationStatus.SUBMITTED,
     )
     db.session.add(application)

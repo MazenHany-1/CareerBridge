@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 
@@ -45,6 +46,20 @@
                         Messages
                     </a>
 
+                    <a
+                        href="{{ url_for('notification.notifications') }}"
+                        class="notification-nav-link"
+                        aria-label="Notifications"
+                    >
+                        <span class="notification-bell" aria-hidden="true">&#128276;</span>
+
+                        {% if unread_notifications_count|default(0) > 0 %}
+                            <span class="notification-badge">
+                                {{ unread_notifications_count|default(0) }}
+                            </span>
+                        {% endif %}
+                    </a>
+
                 {% elif session.get("role") == "EMPLOYER" %}
 
                     <a href="{{ url_for('employer.dashboard') }}">
@@ -61,6 +76,20 @@
 
                     <a href="{{ url_for('message.messages') }}">
                         Messages
+                    </a>
+
+                    <a
+                        href="{{ url_for('notification.notifications') }}"
+                        class="notification-nav-link"
+                        aria-label="Notifications"
+                    >
+                        <span class="notification-bell" aria-hidden="true">&#128276;</span>
+
+                        {% if unread_notifications_count|default(0) > 0 %}
+                            <span class="notification-badge">
+                                {{ unread_notifications_count|default(0) }}
+                            </span>
+                        {% endif %}
                     </a>
 
                 {% elif session.get("role") == "ADMIN" %}
