@@ -22,7 +22,18 @@ class OpportunityController:
     # Member 3: Search opportunities
     @staticmethod
     def search():
-        return render_template("student/opportunity_search.html")
+
+        opportunities = Opportunity.query.filter_by(
+        status=OpportunityStatus.OPEN
+    ).order_by(
+        Opportunity.created_at.desc()
+    ).all()
+
+        return render_template(
+        "student/opportunity_search.html",
+        opportunities=opportunities
+                                        )
+        
 
     # Member 3: View opportunity details
     @staticmethod

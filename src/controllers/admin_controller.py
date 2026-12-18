@@ -1,6 +1,11 @@
+
 from flask import render_template, redirect, url_for, flash, abort
 from sqlalchemy.exc import SQLAlchemyError
 from src.extensions import db
+
+from src.models.student_profile import StudentProfile
+from src.models.opportunity import Opportunity
+from src.models.application import Application
 
 from src.models.employer_profile import EmployerProfile
 from src.models.notification import Notification
@@ -20,7 +25,31 @@ class AdminController:
 
     @staticmethod
     def dashboard():
-        return render_template("admin/dashboard.html")
+
+        total_students = User.query.filter_by(
+            role=UserRole.STUDENT
+        ).count()
+
+        total_employers = User.query.filter_by(
+            role=UserRole.EMPLOYER
+        ).count()
+
+        pending_companies = EmployerProfile.query.filter_by(
+            verification_status=VerificationStatus.PENDING
+        ).count()
+
+        total_opportunities = Opportunity.query.count()
+
+        total_applications = Application.query.count()
+
+        return render_template(
+            "admin/dashboard.html",
+            total_students=total_students,
+            total_employers=total_employers,
+            pending_companies=pending_companies,
+            total_opportunities=total_opportunities,
+            total_applications=total_applications
+        )
 
     # EMPLOYER APPROVAL
 

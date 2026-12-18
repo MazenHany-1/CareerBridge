@@ -16,6 +16,7 @@ def dashboard():
 def profile():
     return StudentProfileController.profile()
 
+
 @student_bp.route("/notifications")
 @role_required("STUDENT")
 def notifications():

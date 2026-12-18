@@ -57,12 +57,22 @@ def app(tmp_path):
     csrf = CSRFProtect()
     csrf.init_app(app)
 
+    # Register all blueprints
     app.register_blueprint(auth_bp)
     app.register_blueprint(cv_bp)
     app.register_blueprint(opportunity_bp)
     app.register_blueprint(application_bp)
     app.register_blueprint(notification_bp)
     app.register_blueprint(message_bp)
+
+    # Test-only routes required by base.html
+    @app.route("/")
+    def home():
+        return "Home"
+
+    @app.route("/student/dashboard", endpoint="student.dashboard")
+    def test_student_dashboard():
+        return "Student Dashboard"
 
     with app.app_context():
         db.create_all()

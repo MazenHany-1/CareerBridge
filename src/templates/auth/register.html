@@ -1,10 +1,17 @@
+
 {% extends "base.html" %}
+
 {% block title %}Register | CareerBridge{% endblock %}
+
 {% block content %}
+
 <h1>Create Your Account</h1>
 
 <form method="POST" action="{{ url_for('auth.register') }}">
 
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <!-- Full Name -->
     <div>
         <label for="name">Full Name</label>
         <input
@@ -12,18 +19,12 @@
             id="name"
             name="name"
             required
+            maxlength="100"
             autocomplete="name"
         >
     </div>
-    <div id="company-field" style="display: none;">
-    <label for="company_name">Company Name (for companies)</label>
-    <input
-        type="text"
-        id="company_name"
-        name="company_name"
-    >
-</div>
 
+    <!-- Email -->
     <div>
         <label for="email">Email Address</label>
         <input
@@ -31,10 +32,12 @@
             id="email"
             name="email"
             required
+            maxlength="150"
             autocomplete="email"
         >
     </div>
 
+    <!-- Password -->
     <div>
         <label for="password">Password</label>
         <input
@@ -42,10 +45,13 @@
             id="password"
             name="password"
             required
+            minlength="8"
+            maxlength="128"
             autocomplete="new-password"
         >
     </div>
 
+    <!-- Confirm Password -->
     <div>
         <label for="confirm_password">Confirm Password</label>
         <input
@@ -53,10 +59,13 @@
             id="confirm_password"
             name="confirm_password"
             required
+            minlength="8"
+            maxlength="128"
             autocomplete="new-password"
         >
     </div>
 
+    <!-- Account Type -->
     <div>
         <label for="role">Account Type</label>
         <select id="role" name="role" required>
@@ -64,6 +73,17 @@
             <option value="STUDENT">Student</option>
             <option value="EMPLOYER">Company</option>
         </select>
+    </div>
+
+    <!-- Company Name -->
+    <div id="company-field" style="display: none;">
+        <label for="company_name">Company Name</label>
+        <input
+            type="text"
+            id="company_name"
+            name="company_name"
+            maxlength="150"
+        >
     </div>
 
     <button type="submit">Register</button>
@@ -74,23 +94,26 @@
     Already have an account?
     <a href="{{ url_for('auth.login') }}">Login</a>
 </p>
+
 <script>
     const roleSelect = document.getElementById("role");
     const companyField = document.getElementById("company-field");
     const companyInput = document.getElementById("company_name");
 
     function toggleCompanyField() {
-        if (roleSelect.value === "EMPLOYER") {
-            companyField.style.display = "block";
-            companyInput.required = true;
-        } else {
-            companyField.style.display = "none";
-            companyInput.required = false;
+        const isEmployer = roleSelect.value === "EMPLOYER";
+
+        companyField.style.display = isEmployer ? "block" : "none";
+        companyInput.required = isEmployer;
+
+        if (!isEmployer) {
             companyInput.value = "";
         }
     }
 
     roleSelect.addEventListener("change", toggleCompanyField);
+
     toggleCompanyField();
 </script>
+
 {% endblock %}
