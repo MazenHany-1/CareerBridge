@@ -74,6 +74,10 @@ def app(tmp_path):
     def test_student_dashboard():
         return "Student Dashboard"
 
+    @app.route("/employer/dashboard", endpoint="employer.dashboard")
+    def test_employer_dashboard():
+        return "Employer Dashboard"
+
     with app.app_context():
         db.create_all()
         yield app
