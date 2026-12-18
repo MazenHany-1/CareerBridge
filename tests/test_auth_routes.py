@@ -92,6 +92,8 @@ def test_student_can_access_own_cv(app, student):
 
 
 def test_upload_cv_without_csrf_token_is_rejected(app, student):
+    app.config["WTF_CSRF_ENABLED"] = True
+
     client = app.test_client()
     login_as(client, student.user_id)
 

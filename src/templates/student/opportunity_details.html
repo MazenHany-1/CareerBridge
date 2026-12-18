@@ -1,83 +1,102 @@
 
 {% extends "base.html" %}
 
-{% block title %}Opportunity Details{% endblock %}
+{% block title %}{{ opportunity.title }} - CareerBridge{% endblock %}
 
 {% block content %}
 
-<div class="container">
+<div class="container mt-4">
 
-    <h1>{{ opportunity.title }}</h1>
+    <div class="card p-4">
 
-    <p>
-        <strong>Company:</strong>
-        {{ opportunity.company.company_name }}
-    </p>
+        <h1>{{ opportunity.title }}</h1>
 
-    <p>
-        <strong>Type:</strong>
-        {{ opportunity.type.value }}
-    </p>
+        <h4>{{ opportunity.company.company_name }}</h4>
 
-    <p>
-        <strong>Category:</strong>
-        {{ opportunity.category.category_name }}
-    </p>
+        <hr>
 
-    <p>
-        <strong>Location:</strong>
-        {{ opportunity.location or "Not specified" }}
-    </p>
+        <p>
+            <strong>Opportunity Type:</strong>
+            {{ opportunity.type.value }}
+        </p>
 
-    <p>
-        <strong>Duration:</strong>
-        {{ opportunity.duration or "Not specified" }}
-    </p>
+        <p>
+            <strong>Category:</strong>
+            {{ opportunity.category.category_name }}
+        </p>
 
-    <p>
-        <strong>Deadline:</strong>
-        {{ opportunity.deadline }}
-    </p>
+        <p>
+            <strong>Location:</strong>
+            {{ opportunity.location or 'Not specified' }}
+        </p>
 
-    <h2>Description</h2>
+        {% if opportunity.duration %}
+        <p>
+            <strong>Duration:</strong>
+            {{ opportunity.duration }}
+        </p>
+        {% endif %}
 
-    <p>
-        {{ opportunity.description or "No description available." }}
-    </p>
+        <p>
+            <strong>Deadline:</strong>
+            {{ opportunity.deadline.strftime('%Y-%m-%d') if opportunity.deadline else 'Not specified' }}
+        </p>
 
-    <h2>Requirements</h2>
+        <p>
+            <strong>Status:</strong>
+            {{ opportunity.status.value }}
+        </p>
 
-    <p>
-        {{ opportunity.requirements or "No requirements specified." }}
-    </p>
+        <hr>
 
-    <hr>
+        <h3>Description</h3>
+        <p>{{ opportunity.description or 'No description provided.' }}</p>
 
-    <form
-        method="POST"
-        action="{{ url_for(
-            'application.apply',
-            opportunity_id=opportunity.opportunity_id
-        ) }}"
-    >
+        <h3>Requirements</h3>
+        <p>{{ opportunity.requirements or 'No requirements provided.' }}</p>
 
-        <input
-            type="hidden"
-            name="csrf_token"
-            value="{{ csrf_token() }}"
-        >
+        <hr>
 
-        <button type="submit">
-            Apply Now
-        </button>
+        {% if session.get('user_id') and session.get('role') == 'STUDENT' %}
 
-    </form>
+            {% if opportunity.status.name == 'OPEN' and (not opportunity.deadline or opportunity.deadline >= today) %}
 
-    <br>
+                <form method="POST"
+                      action="{{ url_for('application.apply_to_opportunity', opportunity_id=opportunity.opportunity_id) }}">
 
-    <a href="{{ url_for('opportunity.search') }}">
-        Back to Opportunities
-    </a>
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button type="submit" class="btn btn-primary">
+                        Apply Now
+                    </button>
+
+                </form>
+
+            {% else %}
+                <p>This opportunity is no longer accepting applications.</p>
+            {% endif %}
+
+            <p class="mt-3">
+                Make sure your CV is uploaded before applying.
+                <a href="{{ url_for('cv.manage_cv') }}">Manage My CV</a>
+            </p>
+
+        {% elif not session.get('user_id') %}
+
+            <p>Please log in as a student to apply.</p>
+            <a href="{{ url_for('auth.login') }}">Login</a>
+
+        {% endif %}
+
+        <br>
+
+        <a href="{{ url_for('opportunity.search') }}">
+            Back to Opportunities
+        </a>
+
+    </div>
 
 </div>
 

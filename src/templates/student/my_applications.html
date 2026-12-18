@@ -5,106 +5,98 @@
 
 {% block content %}
 
-<div class="container">
+<div class="container mt-4">
 
     <h1>My Applications</h1>
+    <p>Track the status of your job and internship applications.</p>
 
-    <p>Track the status of your submitted applications.</p>
+    {% for application in applications %}
 
-    {% if applications %}
+        <div class="card p-3 mb-3">
 
-        {% for application in applications %}
+            <h3>{{ application.opportunity.title }}</h3>
 
-            <div class="application-card">
+            <p>
+                <strong>Company:</strong>
+                {{ application.opportunity.company.company_name }}
+            </p>
 
-                <h3>{{ application.opportunity.title }}</h3>
+            <p>
+                <strong>Opportunity Type:</strong>
+                {{ application.opportunity.type.value }}
+            </p>
 
-                <p>
-                    <strong>Company:</strong>
-                    {{ application.opportunity.company.company_name }}
-                </p>
+            <p>
+                <strong>Submitted At:</strong>
+                {{ application.submitted_at.strftime('%Y-%m-%d %H:%M') if application.submitted_at else 'N/A' }}
+            </p>
 
-                <p>
-                    <strong>Applied At:</strong>
-                    {{ application.submitted_at.strftime('%Y-%m-%d %H:%M') if application.submitted_at else 'N/A' }}
-                </p>
+            <p>
+                <strong>Status:</strong>
 
-                <p>
-                    <strong>Status:</strong>
+                {% if application.status.name == 'ACCEPTED' %}
+                    <span class="badge bg-success">Accepted</span>
 
-                    {% if application.status.name == 'ACCEPTED' %}
+                {% elif application.status.name == 'REJECTED' %}
+                    <span class="badge bg-danger">Rejected</span>
 
-                        <span class="status accepted">ACCEPTED</span>
+                {% elif application.status.name == 'UNDER_REVIEW' %}
+                    <span class="badge bg-info">Under Review</span>
 
-                    {% elif application.status.name == 'REJECTED' %}
+                {% elif application.status.name == 'WITHDRAWN' %}
+                    <span class="badge bg-secondary">Withdrawn</span>
 
-                        <span class="status rejected">REJECTED</span>
+                {% else %}
+                    <span class="badge bg-primary">Submitted</span>
+                {% endif %}
+            </p>
 
-                    {% elif application.status.name == 'UNDER_REVIEW' %}
-
-                        <span class="status reviewing">UNDER REVIEW</span>
-
-                    {% elif application.status.name == 'WITHDRAWN' %}
-
-                        <span class="status rejected">WITHDRAWN</span>
-
-                    {% else %}
-
-                        <span class="status submitted">SUBMITTED</span>
-
-                    {% endif %}
-
-                </p>
-
+            {% if application.cover_letter %}
                 <p>
                     <strong>Cover Letter:</strong>
-                    {{ application.cover_letter or 'No cover letter provided.' }}
+                    {{ application.cover_letter }}
                 </p>
+            {% endif %}
 
-                <p>
-                    <a href="{{ url_for('opportunity.details', opportunity_id=application.opportunity_id) }}">
-                        View Opportunity
-                    </a>
-                </p>
+            {% if application.status.name in ['SUBMITTED', 'UNDER_REVIEW'] %}
 
-                {% if application.status.name in ['SUBMITTED', 'UNDER_REVIEW'] %}
+                <form
+                    method="POST"
+                    action="{{ url_for('application.withdraw_application', application_id=application.application_id) }}"
+                >
 
-                    <form
-                        method="POST"
-                        action="{{ url_for('application.withdraw_application', application_id=application.application_id) }}"
-                        onsubmit="return confirm('Are you sure you want to withdraw this application?');"
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token() }}"
                     >
 
-                        <input
-                            type="hidden"
-                            name="csrf_token"
-                            value="{{ csrf_token() }}"
-                        >
+                    <button
+                        type="submit"
+                        class="btn btn-danger"
+                        onclick="return confirm('Are you sure you want to withdraw this application?')"
+                    >
+                        Withdraw Application
+                    </button>
 
-                        <button type="submit" class="btn btn-danger">
-                            Withdraw Application
-                        </button>
+                </form>
 
-                    </form>
+            {% endif %}
 
-                {% endif %}
-
-            </div>
-
-            <hr>
-
-        {% endfor %}
+        </div>
 
     {% else %}
 
-        <p>You haven't submitted any applications yet.</p>
+        <div class="card p-3">
+            <h3>No Applications Yet</h3>
+            <p>You haven't applied to any opportunities yet.</p>
 
-        <a href="{{ url_for('opportunity.search') }}">
-            Browse Opportunities
-        </a>
+            <a href="{{ url_for('opportunity.search') }}">
+                Browse Opportunities
+            </a>
+        </div>
 
-    {% endif %}
-    
+    {% endfor %}
 
 </div>
 

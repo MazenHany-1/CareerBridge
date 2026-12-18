@@ -151,6 +151,9 @@ class CVController:
         is_valid, message = validate_file(file)
 
         if not is_valid:
+            if file.filename.lower().endswith(".docx"):
+                message = "The uploaded DOCX file is corrupted or invalid."
+
             return fail(message)
 
         original_name = get_safe_filename(file.filename)

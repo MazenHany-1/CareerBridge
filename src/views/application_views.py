@@ -4,7 +4,6 @@ from flask import Blueprint
 from src.controllers.application_controller import ApplicationController
 from src.utils.auth_helpers import role_required
 
-
 application_bp = Blueprint(
     "application",
     __name__,
@@ -12,20 +11,20 @@ application_bp = Blueprint(
 )
 
 
-# Student: View my applications
-@application_bp.route("/")
+# Student: View all applications
+@application_bp.route("/", methods=["GET"])
 @role_required("STUDENT")
 def my_applications():
     return ApplicationController.my_applications()
 
 
-# Student: Apply to an opportunity
+# Student: Apply for an opportunity
 @application_bp.route(
     "/opportunity/<int:opportunity_id>/apply",
     methods=["POST"]
 )
 @role_required("STUDENT")
-def apply(opportunity_id):
+def apply_to_opportunity(opportunity_id):
     return ApplicationController.apply_to_opportunity(opportunity_id)
 
 
@@ -39,8 +38,8 @@ def withdraw_application(application_id):
     return ApplicationController.withdraw_application(application_id)
 
 
-# Employer: View applicants
-@application_bp.route("/applicants")
+# Employer: View received applications
+@application_bp.route("/applicants", methods=["GET"])
 @role_required("EMPLOYER")
 def applicants():
     return ApplicationController.applicants()
