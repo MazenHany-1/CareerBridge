@@ -1,3 +1,4 @@
+
 import os
 import uuid
 
@@ -14,37 +15,26 @@ from flask import (
 from src.extensions import db
 from src.models.cv import CV
 from src.models.student_profile import StudentProfile
-from src.utils.file_helpers import validate_file, get_safe_filename
+from src.models.enums import UserRole
+from src.utils.file_helpers import (
+    validate_file,
+    get_safe_filename,
+    get_upload_folder,
+)
 
-
-MAX_CV_SIZE = 5 * 1024 * 1024
 
 ALLOWED_EXTENSIONS = {"pdf", "docx"}
 
 
-def get_upload_folder():
-    """Return the absolute path of the CV upload folder."""
-    upload_folder = current_app.config["UPLOAD_FOLDER"]
-
-    if not os.path.isabs(upload_folder):
-        project_root = os.path.abspath(
-            os.path.join(current_app.root_path, "..")
-        )
-        upload_folder = os.path.join(project_root, upload_folder)
-
-    upload_folder = os.path.realpath(upload_folder)
-    os.makedirs(upload_folder, exist_ok=True)
-
-    return upload_folder
-
-
 def resolve_cv_path(file_path):
-    """Resolve a stored CV path and prevent path traversal."""
+    """Resolve a stored CV path safely."""
+
     if not file_path:
         return None
 
-    upload_folder = get_upload_folder()
-    project_root = os.path.abspath(
+    upload_folder = os.path.realpath(get_upload_folder())
+
+    project_root = os.path.realpath(
         os.path.join(current_app.root_path, "..")
     )
 
@@ -66,6 +56,7 @@ def resolve_cv_path(file_path):
             [upload_folder, absolute_path]
         ) != upload_folder:
             return None
+
     except ValueError:
         return None
 
@@ -76,6 +67,7 @@ class CVController:
 
     @staticmethod
     def get_student():
+
         user_id = session.get("user_id")
 
         if not user_id:
@@ -87,13 +79,16 @@ class CVController:
 
     @staticmethod
     def get_cv(student_id):
+
         return CV.query.filter_by(
             student_id=student_id
         ).first()
 
     @staticmethod
     def manage_cv(student_id=None):
+
         if student_id is None:
+
             student = CVController.get_student()
 
             if not student:
@@ -114,9 +109,11 @@ class CVController:
 
     @staticmethod
     def upload_cv(student_id=None, file=None):
+
         session_mode = student_id is None
 
         if session_mode:
+
             student = CVController.get_student()
 
             if not student:
@@ -130,6 +127,7 @@ class CVController:
             file = request.files.get("cv_file")
 
         else:
+
             student = db.session.get(
                 StudentProfile,
                 student_id
@@ -139,6 +137,7 @@ class CVController:
                 return False, "Student account was not found."
 
         def fail(message):
+
             if session_mode:
                 flash(message, "error")
                 return redirect(url_for("cv.manage_cv"))
@@ -151,9 +150,6 @@ class CVController:
         is_valid, message = validate_file(file)
 
         if not is_valid:
-            if file.filename.lower().endswith(".docx"):
-                message = "The uploaded DOCX file is corrupted or invalid."
-
             return fail(message)
 
         original_name = get_safe_filename(file.filename)
@@ -170,11 +166,11 @@ class CVController:
         old_file_path = None
 
         try:
-            upload_folder = get_upload_folder()
 
-            stored_filename = (
-                f"{uuid.uuid4().hex}.{extension}"
-            )
+            upload_folder = get_upload_folder()
+            os.makedirs(upload_folder, exist_ok=True)
+
+            stored_filename = f"{uuid.uuid4().hex}.{extension}"
 
             file_path = os.path.join(
                 upload_folder,
@@ -192,19 +188,30 @@ class CVController:
 
             file_size = os.path.getsize(file_path)
 
+            max_size = int(
+                current_app.config.get(
+                    "MAX_CONTENT_LENGTH",
+                    5 * 1024 * 1024
+                )
+            )
+
             if file_size == 0:
                 raise ValueError("Uploaded file is empty.")
 
-            if file_size > MAX_CV_SIZE:
-                raise ValueError("CV file exceeds the 5 MB limit.")
+            if file_size > max_size:
+                raise ValueError(
+                    "CV file exceeds the size limit."
+                )
 
             if existing_cv:
+
                 existing_cv.file_name = original_name
                 existing_cv.file_path = file_path
                 existing_cv.file_type = extension
                 existing_cv.file_size = file_size
 
             else:
+
                 new_cv = CV(
                     student_id=student_id,
                     file_name=original_name,
@@ -218,27 +225,34 @@ class CVController:
             db.session.commit()
 
         except Exception:
+
             db.session.rollback()
 
             try:
                 if file_path and os.path.isfile(file_path):
                     os.remove(file_path)
+
             except OSError:
                 current_app.logger.warning(
                     "Could not remove uploaded file after failure.",
                     exc_info=True
                 )
 
-            current_app.logger.exception("CV upload failed")
+            current_app.logger.exception(
+                "CV upload failed"
+            )
 
             return fail(
                 "An error occurred while uploading the CV."
             )
 
+        # Delete the previous file only after successful commit.
         if old_file_path and old_file_path != file_path:
+
             try:
                 if os.path.isfile(old_file_path):
                     os.remove(old_file_path)
+
             except OSError:
                 current_app.logger.warning(
                     "Could not delete the previous CV file.",
@@ -246,19 +260,23 @@ class CVController:
                 )
 
         if session_mode:
+
             flash(
                 "CV uploaded successfully!",
                 "success"
             )
+
             return redirect(url_for("cv.manage_cv"))
 
         return True, "CV uploaded successfully."
 
     @staticmethod
     def delete_cv(student_id=None):
+
         session_mode = student_id is None
 
         if session_mode:
+
             student = CVController.get_student()
 
             if not student:
@@ -271,6 +289,7 @@ class CVController:
             student_id = student.student_id
 
         else:
+
             student = db.session.get(
                 StudentProfile,
                 student_id
@@ -282,6 +301,7 @@ class CVController:
         cv = CVController.get_cv(student_id)
 
         if cv is None:
+
             message = "No CV found to delete."
 
             if session_mode:
@@ -293,17 +313,21 @@ class CVController:
         file_path = resolve_cv_path(cv.file_path)
 
         try:
+
             db.session.delete(cv)
             db.session.commit()
 
         except Exception:
+
             db.session.rollback()
 
             current_app.logger.exception(
                 "CV database deletion failed"
             )
 
-            message = "An error occurred while deleting your CV."
+            message = (
+                "An error occurred while deleting your CV."
+            )
 
             if session_mode:
                 flash(message, "error")
@@ -312,11 +336,14 @@ class CVController:
             return False, message
 
         if file_path and os.path.isfile(file_path):
+
             try:
                 os.remove(file_path)
+
             except OSError:
                 current_app.logger.warning(
-                    "CV record deleted, but physical file could not be removed.",
+                    "CV record deleted, but physical file "
+                    "could not be removed.",
                     exc_info=True
                 )
 

@@ -6,6 +6,7 @@ from src.models.enums import ApplicationStatus
 
 class Application(db.Model):
     __tablename__ = "application"
+
     __table_args__ = (
         db.UniqueConstraint(
             "student_id",
@@ -14,7 +15,10 @@ class Application(db.Model):
         ),
     )
 
-    application_id = db.Column(db.Integer, primary_key=True)
+    application_id = db.Column(
+        db.Integer,
+        primary_key=True
+    )
 
     student_id = db.Column(
         db.Integer,
@@ -36,12 +40,14 @@ class Application(db.Model):
 
     submitted_at = db.Column(
         db.DateTime,
-        default=datetime.utcnow
+        default=datetime.utcnow,
+        nullable=False
     )
 
     status = db.Column(
         db.Enum(ApplicationStatus),
-        default=ApplicationStatus.SUBMITTED
+        default=ApplicationStatus.SUBMITTED,
+        nullable=False
     )
 
     cover_letter = db.Column(db.Text)

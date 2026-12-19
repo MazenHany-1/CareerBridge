@@ -1,134 +1,141 @@
 
 {% extends "base.html" %}
 
-{% block title %}Applicants{% endblock %}
+{% block title %}Applicants - CareerBridge{% endblock %}
 
 {% block content %}
 
-<h1>Applicants</h1>
+<div class="container mt-4">
 
-<p>Review applications submitted to your opportunities.</p>
+    <h1>Applicants</h1>
+    <p>Review applications submitted to your company opportunities.</p>
 
-<hr>
+    {% if applications %}
 
-{% if applications %}
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped">
 
-    {% for application in applications %}
+                <thead>
+                    <tr>
+                        <th>Student Name</th>
+                        <th>Email</th>
+                        <th>Opportunity</th>
+                        <th>Applied At</th>
+                        <th>Cover Letter</th>
+                        <th>Status</th>
+                        <th>CV</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
 
-        <div>
+                <tbody>
+                    {% for application in applications %}
 
-            <h3>{{ application.student.user.name }}</h3>
+                    <tr>
+                        <td>
+                            {{ application.student.user.name if application.student and application.student.user else '-' }}
+                        </td>
 
-            <p>
-                <strong>Email:</strong>
-                {{ application.student.user.email }}
-            </p>
+                        <td>
+                            {{ application.student.user.email if application.student and application.student.user else '-' }}
+                        </td>
 
-            <p>
-                <strong>Opportunity:</strong>
-                {{ application.opportunity.title }}
-            </p>
+                        <td>
+                            {{ application.opportunity.title if application.opportunity else '-' }}
+                        </td>
 
-            <p>
-                <strong>Applied At:</strong>
-                {{ application.submitted_at }}
-            </p>
+                        <td>
+                            {{ application.submitted_at.strftime('%Y-%m-%d') if application.submitted_at else '-' }}
+                        </td>
 
-            <p>
-                <strong>Status:</strong>
-                {{ application.status.name }}
-            </p>
+                        <td>
+                            {{ application.cover_letter or "No cover letter provided." }}
+                        </td>
 
-            <p>
-                <strong>Cover Letter:</strong>
-                {{ application.cover_letter or "No cover letter provided." }}
-            </p>
+                        <td>
+                            {{ application.status.value if application.status else '-' }}
+                        </td>
 
-            {% set student_cv = cvs.get(application.student.student_id) %}
+                        <td>
+                            {% if application.cv %}
 
-            <p>
-                <strong>CV:</strong>
+                                <a href="{{ url_for(
+                                    'employer.view_applicant_cv',
+                                    application_id=application.application_id
+                                ) }}" target="_blank" rel="noopener noreferrer">
+                                    View CV
+                                </a>
 
-                {% if student_cv %}
+                                |
 
-                    <a
-                        href="{{ url_for(
-                            'employer.view_applicant_cv',
-                            application_id=application.application_id
-                        ) }}"
-                        target="_blank"
-                    >
-                        View CV
-                    </a>
+                                <a href="{{ url_for(
+                                    'employer.download_applicant_cv',
+                                    application_id=application.application_id
+                                ) }}">
+                                    Download CV
+                                </a>
 
-                    |
+                            {% else %}
+                                No CV uploaded.
+                            {% endif %}
+                        </td>
 
-                    <a
-                        href="{{ url_for(
-                            'employer.download_applicant_cv',
-                            application_id=application.application_id
-                        ) }}"
-                    >
-                        Download CV
-                    </a>
+                        <td>
+                            {% if application.status and application.status.value in ['SUBMITTED', 'UNDER_REVIEW'] %}
 
-                {% else %}
+                                <form method="POST"
+                                      action="{{ url_for(
+                                        'employer.accept_application',
+                                        application_id=application.application_id
+                                      ) }}"
+                                      class="mb-2">
 
-                    No CV uploaded.
+                                    <input type="hidden"
+                                           name="csrf_token"
+                                           value="{{ csrf_token() }}">
 
-                {% endif %}
-            </p>
+                                    <button type="submit"
+                                            class="btn btn-sm btn-success">
+                                        Accept
+                                    </button>
+                                </form>
 
-            {% if application.status.name in ['SUBMITTED', 'UNDER_REVIEW'] %}
+                                <form method="POST"
+                                      action="{{ url_for(
+                                        'employer.reject_application',
+                                        application_id=application.application_id
+                                      ) }}">
 
-                <form
-                    method="POST"
-                    action="{{ url_for(
-                        'employer.accept_application',
-                        application_id=application.application_id
-                    ) }}"
-                >
+                                    <input type="hidden"
+                                           name="csrf_token"
+                                           value="{{ csrf_token() }}">
 
-                    <input
-                        type="hidden"
-                        name="csrf_token"
-                        value="{{ csrf_token() }}"
-                    >
+                                    <button type="submit"
+                                            class="btn btn-sm btn-danger">
+                                        Reject
+                                    </button>
+                                </form>
 
-                    <button type="submit">Accept</button>
+                            {% else %}
+                                No actions available.
+                            {% endif %}
+                        </td>
+                    </tr>
 
-                </form>
+                    {% endfor %}
+                </tbody>
 
-                <form
-                    method="POST"
-                    action="{{ url_for(
-                        'employer.reject_application',
-                        application_id=application.application_id
-                    ) }}"
-                >
-
-                    <input
-                        type="hidden"
-                        name="csrf_token"
-                        value="{{ csrf_token() }}"
-                    >
-
-                    <button type="submit">Reject</button>
-
-                </form>
-
-            {% endif %}
-
+            </table>
         </div>
 
-        <hr>
+    {% else %}
 
-    {% endfor %}
+        <div class="alert alert-info">
+            No applications have been submitted yet.
+        </div>
 
-{% else %}
+    {% endif %}
 
-    <p>No applications have been submitted yet.</p>
-
-{% endif %}
+</div>
 
 {% endblock %}

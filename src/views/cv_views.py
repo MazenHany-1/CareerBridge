@@ -1,3 +1,4 @@
+
 import os
 
 from flask import (
@@ -17,7 +18,11 @@ from src.controllers.cv_controller import (
 from src.utils.auth_helpers import get_current_student_id
 
 
-cv_bp = Blueprint("cv", __name__, url_prefix="/student/cv")
+cv_bp = Blueprint(
+    "cv",
+    __name__,
+    url_prefix="/student/cv"
+)
 
 
 ALLOWED_EXTENSIONS = {
@@ -61,11 +66,9 @@ def _send_current_cv(as_attachment=False):
     if stored_type != extension.lstrip("."):
         abort(404, description="CV file type mismatch.")
 
-    mimetype = ALLOWED_EXTENSIONS[extension]
-
     return send_file(
         file_path,
-        mimetype=mimetype,
+        mimetype=ALLOWED_EXTENSIONS[extension],
         as_attachment=as_attachment,
         download_name=os.path.basename(cv.file_name),
         conditional=True,
@@ -75,7 +78,6 @@ def _send_current_cv(as_attachment=False):
 @cv_bp.route("/", methods=["GET"])
 def manage_cv():
     student_id = _get_authenticated_student()
-
     return CVController.manage_cv(student_id)
 
 

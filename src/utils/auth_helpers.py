@@ -1,7 +1,7 @@
 
 from functools import wraps
 
-from flask import session, redirect, url_for, flash
+from flask import session, abort
 
 from src.extensions import db
 from src.models.user import User
@@ -35,34 +35,40 @@ def get_current_student_id():
     if user is None or user.role != UserRole.STUDENT:
         return None
 
-    if user.student_profile is None:
+    student_profile = user.student_profile
+
+    if student_profile is None:
         return None
 
-    return user.student_profile.student_id
+    return student_profile.student_id
 
 
-def get_current_company_id():
+def get_current_employer_profile():
     user = get_current_user()
 
     if user is None or user.role != UserRole.EMPLOYER:
         return None
 
-    if user.employer_profile is None:
+    return user.employer_profile
+
+
+def get_current_company_id():
+    employer_profile = get_current_employer_profile()
+
+    if employer_profile is None:
         return None
 
-    if user.employer_profile.verification_status != VerificationStatus.APPROVED:
+    if employer_profile.verification_status != VerificationStatus.APPROVED:
         return None
 
-    return user.employer_profile.company_id
+    return employer_profile.company_id
 
 
 def login_required(view):
     @wraps(view)
     def wrapped_view(*args, **kwargs):
-
         if get_current_user() is None:
-            flash("Please log in first.", "error")
-            return redirect(url_for("auth.login"))
+            abort(401)
 
         return view(*args, **kwargs)
 
@@ -73,32 +79,38 @@ def role_required(*allowed_roles):
     def decorator(view):
         @wraps(view)
         def wrapped_view(*args, **kwargs):
-
             user = get_current_user()
 
             if user is None:
-                flash("Please log in first.", "error")
-                return redirect(url_for("auth.login"))
+                abort(401)
 
-            user_role = (
-                user.role.name
-                if hasattr(user.role, "name")
-                else user.role
+            actual_role = (
+                user.role.value
+                if hasattr(user.role, "value")
+                else str(user.role).upper()
             )
 
             normalized_roles = [
-                role.name if hasattr(role, "name") else role
+                role.value if isinstance(role, UserRole)
+                else str(role).upper()
                 for role in allowed_roles
             ]
 
-            if user_role not in normalized_roles:
-                flash(
-                    "You are not authorized to access this page.",
-                    "error"
-                )
-                return redirect(url_for("auth.login"))
+            if actual_role not in normalized_roles:
+                abort(401)
+
+            if actual_role == UserRole.EMPLOYER.value:
+                if user.employer_profile is None:
+                    abort(401)
+
+                if (
+                    user.employer_profile.verification_status
+                    != VerificationStatus.APPROVED
+                ):
+                    abort(401)
 
             return view(*args, **kwargs)
 
         return wrapped_view
+
     return decorator
