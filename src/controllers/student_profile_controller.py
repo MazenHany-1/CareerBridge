@@ -1,20 +1,35 @@
+from flask import (
+    render_template,
+    request,
+    session,
+    flash,
+    redirect,
+    url_for
+)
 
-from flask import render_template, request, session, flash, redirect, url_for
-from src.extensions import db
-from src.models.student_profile import StudentProfile
+from sqlalchemy.exc import SQLAlchemyError
+
+from src.repositories.student_profile_repository import StudentProfileRepository
+from src.controllers.cv_controller import CVController
+
 
 class StudentProfileController:
+
     @staticmethod
     def dashboard():
+        if not session.get("user_id"):
+            return redirect(url_for("auth.login"))
+
         return render_template("student/dashboard.html")
 
     @staticmethod
     def profile():
         user_id = session.get("user_id")
 
-        student_profile = StudentProfile.query.filter_by(
-            user_id=user_id
-        ).first()
+        if not user_id:
+            return redirect(url_for("auth.login"))
+
+        student_profile = StudentProfileRepository.get_by_user_id(user_id)
 
         if not student_profile:
             flash("Student profile not found.", "error")
@@ -23,35 +38,56 @@ class StudentProfileController:
         if request.method == "POST":
             university = request.form.get("university", "").strip()
             major = request.form.get("major", "").strip()
-            graduation_year = request.form.get("graduation_year", "").strip()
+            graduation_year_input = request.form.get(
+                "graduation_year", ""
+            ).strip()
 
-            if graduation_year:
+            graduation_year = None
+
+            if graduation_year_input:
                 try:
-                    graduation_year = int(graduation_year)
-                    if graduation_year < 2000 or graduation_year > 2100:
+                    graduation_year = int(graduation_year_input)
+
+                    if not 2000 <= graduation_year <= 2100:
                         raise ValueError
+
                 except ValueError:
-                    flash("Please enter a valid graduation year.", "error")
-                    return render_template(
-                        "student/profile.html",
-                        student_profile=student_profile
+                    flash(
+                        "Please enter a valid graduation year.",
+                        "error"
                     )
-            else:
-                graduation_year = None
+                    return StudentProfileController.render_profile(
+                        student_profile
+                    )
 
             student_profile.university = university or None
             student_profile.major = major or None
             student_profile.graduation_year = graduation_year
 
             try:
-                db.session.commit()
+                StudentProfileRepository.commit()
                 flash("Profile updated successfully!", "success")
                 return redirect(url_for("student.profile"))
-            except Exception:
-                db.session.rollback()
-                flash("Something went wrong. Please try again.", "error")
 
+            except SQLAlchemyError:
+                StudentProfileRepository.rollback()
+                flash(
+                    "Something went wrong. Please try again.",
+                    "error"
+                )
+
+        return StudentProfileController.render_profile(student_profile)
+
+    @staticmethod
+    def render_profile(student_profile):
         return render_template(
             "student/profile.html",
-            student_profile=student_profile
+            student_profile=student_profile,
+            student=student_profile,
+            user=student_profile.user,
+            cv=student_profile.cv
         )
+
+    @staticmethod
+    def upload_cv():
+        return CVController.upload_cv()

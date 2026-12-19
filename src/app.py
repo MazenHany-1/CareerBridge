@@ -5,8 +5,22 @@ from sqlalchemy import text
 
 from src.config import Config
 from src.extensions import db
+
+# Import models so SQLAlchemy registers all relationships
+from src.models.user import User
+from src.models.student_profile import StudentProfile
+from src.models.employer_profile import EmployerProfile
+from src.models.cv import CV
+from src.models.skill import Skill
+from src.models.student_skill import StudentSkill
+from src.models.opportunity_skill import OpportunitySkill
+from src.models.category import Category
+from src.models.opportunity import Opportunity
+from src.models.application import Application
+from src.models.message import Message
 from src.models.notification import Notification
 
+# Import Blueprints
 from src.views.auth_views import auth_bp
 from src.views.student_views import student_bp
 from src.views.cv_views import cv_bp
@@ -45,7 +59,7 @@ def create_app():
     for blueprint in blueprints:
         app.register_blueprint(blueprint)
 
-    # Inject unread notification count into all templates
+    # Inject unread notification count into templates
     @app.context_processor
     def inject_unread_notifications():
         user_id = session.get("user_id")
@@ -54,10 +68,16 @@ def create_app():
         unread_count = 0
 
         if user_id and role in ("STUDENT", "EMPLOYER"):
-            unread_count = Notification.query.filter_by(
-                user_id=user_id,
-                read_at=None
-            ).count()
+            try:
+                unread_count = Notification.query.filter_by(
+                    user_id=user_id,
+                    read_at=None
+                ).count()
+            except Exception:
+                app.logger.exception(
+                    "Failed to retrieve unread notifications"
+                )
+                db.session.rollback()
 
         return {
             "unread_notifications_count": unread_count
@@ -92,6 +112,7 @@ def create_app():
 
         except Exception:
             app.logger.exception("Database connection failed")
+            db.session.rollback()
             return "Database connection failed", 500
 
     return app

@@ -1,11 +1,13 @@
 
 from datetime import datetime
+
 from src.extensions import db
 from src.models.enums import ApplicationStatus
 
 
 class Application(db.Model):
     __tablename__ = "application"
+
     __table_args__ = (
         db.UniqueConstraint(
             "student_id",
@@ -14,7 +16,10 @@ class Application(db.Model):
         ),
     )
 
-    application_id = db.Column(db.Integer, primary_key=True)
+    application_id = db.Column(
+        db.Integer,
+        primary_key=True
+    )
 
     student_id = db.Column(
         db.Integer,
@@ -31,17 +36,19 @@ class Application(db.Model):
     cv_id = db.Column(
         db.Integer,
         db.ForeignKey("cv.cv_id"),
-        nullable=False
+        nullable=True
     )
 
     submitted_at = db.Column(
         db.DateTime,
-        default=datetime.utcnow
+        default=datetime.utcnow,
+        nullable=False
     )
 
     status = db.Column(
         db.Enum(ApplicationStatus),
-        default=ApplicationStatus.SUBMITTED
+        default=ApplicationStatus.SUBMITTED,
+        nullable=False
     )
 
     cover_letter = db.Column(db.Text)
@@ -56,7 +63,9 @@ class Application(db.Model):
         back_populates="applications"
     )
 
-    cv = db.relationship("CV")
+    cv = db.relationship(
+        "CV"
+    )
 
     messages = db.relationship(
         "Message",

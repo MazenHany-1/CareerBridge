@@ -4,6 +4,7 @@ from flask import Blueprint
 from src.controllers.application_controller import ApplicationController
 from src.utils.auth_helpers import role_required
 
+
 application_bp = Blueprint(
     "application",
     __name__,
@@ -11,14 +12,14 @@ application_bp = Blueprint(
 )
 
 
-# Student: View all applications
+# Student: View own applications
 @application_bp.route("/", methods=["GET"])
 @role_required("STUDENT")
 def my_applications():
     return ApplicationController.my_applications()
 
 
-# Student: Apply for an opportunity
+# Student: Apply to an opportunity
 @application_bp.route(
     "/opportunity/<int:opportunity_id>/apply",
     methods=["POST"]
@@ -28,7 +29,7 @@ def apply_to_opportunity(opportunity_id):
     return ApplicationController.apply_to_opportunity(opportunity_id)
 
 
-# Student: Withdraw an application
+# Student: Withdraw application
 @application_bp.route(
     "/<int:application_id>/withdraw",
     methods=["POST"]
@@ -38,21 +39,27 @@ def withdraw_application(application_id):
     return ApplicationController.withdraw_application(application_id)
 
 
-# Employer: View received applications
-@application_bp.route("/applicants", methods=["GET"])
-@role_required("EMPLOYER")
-def applicants():
-    return ApplicationController.applicants()
-
-
-# Employer: Accept or reject an application
+# Employer: Accept application
 @application_bp.route(
-    "/<int:application_id>/<decision>",
+    "/<int:application_id>/accept",
     methods=["POST"]
 )
 @role_required("EMPLOYER")
-def update_application(application_id, decision):
+def accept_application(application_id):
     return ApplicationController.update_application(
         application_id,
-        decision
+        "accept"
+    )
+
+
+# Employer: Reject application
+@application_bp.route(
+    "/<int:application_id>/reject",
+    methods=["POST"]
+)
+@role_required("EMPLOYER")
+def reject_application(application_id):
+    return ApplicationController.update_application(
+        application_id,
+        "reject"
     )

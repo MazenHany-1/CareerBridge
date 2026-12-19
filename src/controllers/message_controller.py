@@ -1,39 +1,48 @@
 from datetime import datetime
+
 from flask import (
-    render_template, request, session,
-    flash, redirect, url_for
+    render_template,
+    request,
+    session,
+    flash,
+    redirect,
+    url_for,
 )
 from sqlalchemy.exc import SQLAlchemyError
 
-from src.extensions import db
 from src.models.message import Message
-from src.models.application import Application
-from src.models.employer_profile import EmployerProfile
 from src.models.notification import Notification
 from src.models.enums import UserRole, NotificationType
+from src.repositories.message_repository import MessageRepository
 
 
 class MessageController:
+    """Handles application conversations and messaging."""
 
     @staticmethod
     def get_application(application_id, user_id, role):
-
-        application = Application.query.filter_by(
-            application_id=application_id
-        ).first_or_404()
+        application = MessageRepository.get_application_by_id(application_id)
+        if application is None:
+            return None
 
         if role == UserRole.STUDENT.value:
-            if application.student.user_id != user_id:
+            student = application.student
+            if student is None or student.user_id != user_id:
                 return None
 
         elif role == UserRole.EMPLOYER.value:
-            company = EmployerProfile.query.filter_by(
-                user_id=user_id
-            ).first()
-
-            if not company or application.opportunity.company_id != company.company_id:
+            company = MessageRepository.get_employer_by_user_id(user_id)
+            if company is None:
+                return None
+            if (
+                company.verification_status is None
+                or company.verification_status.name != "APPROVED"
+            ):
                 return None
 
+            opportunity = application.opportunity
+            if opportunity is None or opportunity.company_id != company.company_id:
+                return None
         else:
             return None
 
@@ -41,7 +50,6 @@ class MessageController:
 
     @staticmethod
     def messages():
-
         user_id = session.get("user_id")
         role = session.get("role")
 
@@ -49,31 +57,24 @@ class MessageController:
             return redirect(url_for("auth.login"))
 
         if role == UserRole.STUDENT.value:
-
-            applications = Application.query.filter(
-                Application.student.has(user_id=user_id)
-            ).order_by(
-                Application.submitted_at.desc()
-            ).all()
+            applications = MessageRepository.get_applications_by_student_user_id(user_id)
 
         elif role == UserRole.EMPLOYER.value:
-
-            company = EmployerProfile.query.filter_by(
-                user_id=user_id
-            ).first()
-
-            if not company:
+            company = MessageRepository.get_employer_by_user_id(user_id)
+            if company is None:
                 flash("Company profile not found.", "error")
                 return redirect(url_for("auth.login"))
 
-            applications = Application.query.filter(
-                Application.opportunity.has(
-                    company_id=company.company_id
-                )
-            ).order_by(
-                Application.submitted_at.desc()
-            ).all()
+            if (
+                company.verification_status is None
+                or company.verification_status.name != "APPROVED"
+            ):
+                flash("Your company account is awaiting approval.", "error")
+                return redirect(url_for("employer.dashboard"))
 
+            applications = MessageRepository.get_applications_by_company_id(
+                company.company_id
+            )
         else:
             flash("You are not authorized to access messages.", "error")
             return redirect(url_for("auth.login"))
@@ -81,47 +82,39 @@ class MessageController:
         return render_template(
             "employer/message.html",
             applications=applications,
-            role=role
+            role=role,
+            user_id=user_id
         )
 
     @staticmethod
     def conversation(application_id):
-
         user_id = session.get("user_id")
         role = session.get("role")
 
         if not user_id:
             return redirect(url_for("auth.login"))
 
-        application = MessageController.get_application(
-            application_id, user_id, role
-        )
-
-        if not application:
+        application = MessageController.get_application(application_id, user_id, role)
+        if application is None:
             flash("You are not authorized to view this conversation.", "error")
             return redirect(url_for("message.messages"))
 
-        messages = Message.query.filter_by(
-            application_id=application_id
-        ).order_by(
-            Message.sent_at.asc()
-        ).all()
-
         try:
-            unread_messages = Message.query.filter_by(
-                application_id=application_id,
-                receiver_user_id=user_id,
-                read_at=None
-            ).all()
-
-            for message in unread_messages:
-                message.read_at = datetime.utcnow()
+            messages = MessageRepository.get_messages_by_application_id(application_id)
+            unread_messages = MessageRepository.get_unread_messages(
+                application_id, user_id
+            )
 
             if unread_messages:
-                db.session.commit()
+                read_time = datetime.utcnow()
+                for message in unread_messages:
+                    message.read_at = read_time
+                MessageRepository.commit()
 
         except SQLAlchemyError:
-            db.session.rollback()
+            MessageRepository.rollback()
+            flash("Could not load the conversation. Please try again.", "error")
+            return redirect(url_for("message.messages"))
 
         return render_template(
             "employer/message.html",
@@ -134,44 +127,54 @@ class MessageController:
 
     @staticmethod
     def send_message(application_id):
-
         user_id = session.get("user_id")
         role = session.get("role")
 
         if not user_id:
             return redirect(url_for("auth.login"))
 
-        application = MessageController.get_application(
-            application_id, user_id, role
-        )
-
-        if not application:
+        application = MessageController.get_application(application_id, user_id, role)
+        if application is None:
             flash("You are not authorized to send this message.", "error")
             return redirect(url_for("message.messages"))
 
         content = request.form.get("content", "").strip()
-
         if not content:
             flash("Message cannot be empty.", "error")
-            return redirect(
-                url_for("message.conversation", application_id=application_id)
-            )
+            return redirect(url_for("message.conversation", application_id=application_id))
 
         if len(content) > 5000:
             flash("Message is too long. Maximum 5000 characters.", "error")
-            return redirect(
-                url_for("message.conversation", application_id=application_id)
-            )
+            return redirect(url_for("message.conversation", application_id=application_id))
 
         if role == UserRole.STUDENT.value:
-            receiver_id = application.opportunity.company.user_id
+            student = application.student
+            opportunity = application.opportunity
+            if student is None or opportunity is None:
+                flash("Application information is incomplete.", "error")
+                return redirect(url_for("message.messages"))
+
+            company = MessageRepository.get_employer_by_company_id(
+                opportunity.company_id
+            )
+            if company is None:
+                flash("Company profile not found.", "error")
+                return redirect(url_for("message.messages"))
+            receiver_id = company.user_id
 
         elif role == UserRole.EMPLOYER.value:
-            receiver_id = application.student.user_id
-
+            student = application.student
+            if student is None:
+                flash("Student profile not found.", "error")
+                return redirect(url_for("message.messages"))
+            receiver_id = student.user_id
         else:
             flash("You are not authorized to send messages.", "error")
             return redirect(url_for("auth.login"))
+
+        if receiver_id is None or receiver_id == user_id:
+            flash("Invalid message recipient.", "error")
+            return redirect(url_for("message.conversation", application_id=application_id))
 
         try:
             new_message = Message(
@@ -180,23 +183,23 @@ class MessageController:
                 receiver_user_id=receiver_id,
                 content=content
             )
-
             notification = Notification(
                 user_id=receiver_id,
                 message="You have received a new message.",
                 notification_type=NotificationType.MESSAGE
             )
 
-            db.session.add(new_message)
-            db.session.add(notification)
-            db.session.commit()
-
+            MessageRepository.add_message(new_message)
+            MessageRepository.add_notification(notification)
+            MessageRepository.commit()
             flash("Message sent successfully!", "success")
 
         except SQLAlchemyError:
-            db.session.rollback()
+            MessageRepository.rollback()
             flash("An error occurred while sending the message.", "error")
 
-        return redirect(
-            url_for("message.conversation", application_id=application_id)
-        )
+        return redirect(url_for("message.conversation", application_id=application_id))
+
+    @staticmethod
+    def get_conversation(application_id):
+        return MessageController.conversation(application_id)

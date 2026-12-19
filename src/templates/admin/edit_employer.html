@@ -1,0 +1,105 @@
+﻿
+{% extends "base.html" %}
+
+{% block title %}Edit Employer | CareerBridge{% endblock %}
+
+{% block content %}
+
+<div style="max-width: 700px; margin: 40px auto; padding: 20px;">
+
+    <h1>Edit Employer</h1>
+
+    <p>Update employer account and company information.</p>
+
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div style="margin-bottom: 15px;">
+            <label for="name">Account Name</label>
+
+            <input
+                type="text"
+                id="name"
+                name="name"
+                value="{{ employer.name }}"
+                required
+                style="display:block; width:100%; padding:10px;"
+            >
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <label for="email">Email</label>
+
+            <input
+                type="email"
+                id="email"
+                name="email"
+                value="{{ employer.email }}"
+                required
+                style="display:block; width:100%; padding:10px;"
+            >
+        </div>
+
+        <hr>
+
+        <h3>Company Information</h3>
+
+        <div style="margin-bottom: 15px;">
+            <label for="company_name">Company Name</label>
+
+            <input
+                type="text"
+                id="company_name"
+                name="company_name"
+                value="{{ company.company_name }}"
+                required
+                style="display:block; width:100%; padding:10px;"
+            >
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <label for="website">Website</label>
+
+            <input
+                type="url"
+                id="website"
+                name="website"
+                value="{{ company.website or '' }}"
+                style="display:block; width:100%; padding:10px;"
+            >
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <label for="description">Description</label>
+
+            <textarea
+                id="description"
+                name="description"
+                rows="5"
+                style="display:block; width:100%; padding:10px;"
+            >{{ company.description or '' }}</textarea>
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <label for="contact_info">Contact Information</label>
+
+            <input
+                type="text"
+                id="contact_info"
+                name="contact_info"
+                value="{{ company.contact_info or '' }}"
+                style="display:block; width:100%; padding:10px;"
+            >
+        </div>
+
+        <button type="submit">Save Changes</button>
+
+        <a href="{{ url_for('admin.management') }}">
+            Cancel
+        </a>
+
+    </form>
+
+</div>
+
+{% endblock %}
