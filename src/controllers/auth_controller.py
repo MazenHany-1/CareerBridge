@@ -13,14 +13,11 @@ from werkzeug.security import (
     check_password_hash
 )
 
-from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from email_validator import validate_email, EmailNotValidError
 
-from src.extensions import db
+from src.repositories.auth_repository import AuthRepository
 from src.models.user import User
-from src.models.student_profile import StudentProfile
-from src.models.employer_profile import EmployerProfile
 from src.models.enums import (
     UserRole,
     AccountStatus,
@@ -47,7 +44,7 @@ class AuthController:
             flash("Invalid email or password.", "error")
             return render_template("auth/login.html")
 
-        user = User.query.filter_by(email=email).first()
+        user = AuthRepository.get_user_by_email(email)
 
         if not user or not check_password_hash(
             user.password_hash, password
@@ -62,9 +59,9 @@ class AuthController:
         # Check employer profile and verification status.
         if user.role == UserRole.EMPLOYER:
 
-            employer = EmployerProfile.query.filter_by(
-                user_id=user.user_id
-            ).first()
+            employer = AuthRepository.get_employer_by_user_id(
+                user.user_id
+            )
 
             if not employer:
                 flash("Company profile not found.", "error")
@@ -175,10 +172,9 @@ class AuthController:
                 return render_template("auth/register.html")
 
             # Prevent duplicate company names.
-            existing_company = EmployerProfile.query.filter(
-                func.lower(func.trim(EmployerProfile.company_name))
-                == company_name.lower()
-            ).first()
+            existing_company = AuthRepository.get_company_by_name(
+                company_name
+            )
 
             if existing_company:
                 flash(
@@ -189,7 +185,7 @@ class AuthController:
                 )
                 return render_template("auth/register.html")
 
-        if User.query.filter_by(email=email).first():
+        if AuthRepository.get_user_by_email(email):
             flash("This email is already registered.", "error")
             return render_template("auth/register.html")
 
@@ -207,25 +203,22 @@ class AuthController:
                 account_status=AccountStatus.ACTIVE
             )
 
-            db.session.add(new_user)
-            db.session.flush()
+            AuthRepository.add_user(new_user)
+            AuthRepository.flush()
 
             if role == "STUDENT":
-
-                profile = StudentProfile(
-                    user_id=new_user.user_id
+                AuthRepository.add_student_profile(
+                    new_user.user_id
                 )
 
             else:
-
-                profile = EmployerProfile(
-                    user_id=new_user.user_id,
-                    company_name=company_name,
-                    verification_status=VerificationStatus.PENDING
+                AuthRepository.add_employer_profile(
+                    new_user.user_id,
+                    company_name,
+                    VerificationStatus.PENDING
                 )
 
-            db.session.add(profile)
-            db.session.commit()
+            AuthRepository.commit()
 
             flash(
                 "Registration successful! You can now log in.",
@@ -236,13 +229,13 @@ class AuthController:
 
         except IntegrityError:
 
-            db.session.rollback()
+            AuthRepository.rollback()
             flash("This email or company is already registered.", "error")
             return render_template("auth/register.html")
 
         except Exception:
 
-            db.session.rollback()
+            AuthRepository.rollback()
             flash("Registration failed. Please try again.", "error")
             return render_template("auth/register.html")
 

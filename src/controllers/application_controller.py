@@ -1,5 +1,6 @@
 
 import os
+
 from datetime import date
 
 from flask import (
@@ -9,15 +10,15 @@ from flask import (
     url_for,
     send_file,
     abort,
+    session,
 )
 
 from sqlalchemy.exc import SQLAlchemyError
 
-from src.extensions import db
 from src.models.application import Application
-from src.models.opportunity import Opportunity
-from src.models.student_profile import StudentProfile
 from src.models.notification import Notification
+
+from src.repositories.application_repository import ApplicationRepository
 
 from src.models.enums import (
     ApplicationStatus,
@@ -45,13 +46,15 @@ class ApplicationController:
             flash("Please log in with a student account.", "error")
             return redirect(url_for("auth.login"))
 
-        student = db.session.get(StudentProfile, student_id)
+        student = ApplicationRepository.get_student_by_id(student_id)
 
         if student is None:
             flash("Student profile not found.", "error")
             return redirect(url_for("opportunity.search"))
 
-        opportunity = db.session.get(Opportunity, opportunity_id)
+        opportunity = ApplicationRepository.get_opportunity_by_id(
+            opportunity_id
+        )
 
         if opportunity is None:
             abort(404)
@@ -80,10 +83,10 @@ class ApplicationController:
             flash("Please upload your CV before applying.", "error")
             return redirect(url_for("cv.manage_cv"))
 
-        existing = Application.query.filter_by(
-            student_id=student_id,
-            opportunity_id=opportunity_id
-        ).first()
+        existing = ApplicationRepository.get_existing_application(
+            student_id,
+            opportunity_id
+        )
 
         if existing:
             flash("You have already applied for this opportunity.", "error")
@@ -98,8 +101,8 @@ class ApplicationController:
                 cover_letter=""
             )
 
-            db.session.add(application)
-            db.session.commit()
+            ApplicationRepository.add_application(application)
+            ApplicationRepository.commit()
 
             flash(
                 "Your application was submitted successfully!",
@@ -107,7 +110,7 @@ class ApplicationController:
             )
 
         except SQLAlchemyError:
-            db.session.rollback()
+            ApplicationRepository.rollback()
             flash(
                 "An error occurred while submitting your application.",
                 "error"
@@ -126,10 +129,9 @@ class ApplicationController:
             return redirect(url_for("auth.login"))
 
         applications = (
-            Application.query
-            .filter_by(student_id=student_id)
-            .order_by(Application.submitted_at.desc())
-            .all()
+            ApplicationRepository.get_applications_by_student_user_id(
+                session["user_id"]
+            )
         )
 
         return render_template(
@@ -147,10 +149,13 @@ class ApplicationController:
             flash("Please log in with a student account.", "error")
             return redirect(url_for("auth.login"))
 
-        application = Application.query.filter_by(
-            application_id=application_id,
-            student_id=student_id
-        ).first_or_404()
+        application = ApplicationRepository.get_application_by_student(
+            application_id,
+            student_id
+        )
+
+        if application is None:
+            abort(404)
 
         if application.status not in (
             ApplicationStatus.SUBMITTED,
@@ -161,12 +166,12 @@ class ApplicationController:
 
         try:
             application.status = ApplicationStatus.WITHDRAWN
-            db.session.commit()
+            ApplicationRepository.commit()
 
             flash("Application withdrawn successfully.", "success")
 
         except SQLAlchemyError:
-            db.session.rollback()
+            ApplicationRepository.rollback()
             flash(
                 "An error occurred while withdrawing the application.",
                 "error"
@@ -187,12 +192,8 @@ class ApplicationController:
             )
             return redirect(url_for("auth.login"))
 
-        applications = (
-            Application.query
-            .join(Opportunity)
-            .filter(Opportunity.company_id == company_id)
-            .order_by(Application.submitted_at.desc())
-            .all()
+        applications = ApplicationRepository.get_applications_by_company(
+            company_id
         )
 
         cvs = {
@@ -200,9 +201,9 @@ class ApplicationController:
             for application in applications
         }
 
-        opportunities = Opportunity.query.filter_by(
-            company_id=company_id
-        ).all()
+        opportunities = ApplicationRepository.get_opportunities_by_company(
+            company_id
+        )
 
         return render_template(
             "employer/applicants.html",
@@ -224,15 +225,13 @@ class ApplicationController:
             )
             return redirect(url_for("auth.login"))
 
-        application = (
-            Application.query
-            .join(Opportunity)
-            .filter(
-                Application.application_id == application_id,
-                Opportunity.company_id == company_id
-            )
-            .first_or_404()
+        application = ApplicationRepository.get_application_by_company(
+            application_id,
+            company_id
         )
+
+        if application is None:
+            abort(404)
 
         if application.status not in (
             ApplicationStatus.SUBMITTED,
@@ -265,13 +264,13 @@ class ApplicationController:
                 notification_type=NotificationType.APPLICATION_UPDATE
             )
 
-            db.session.add(notification)
-            db.session.commit()
+            ApplicationRepository.add_notification(notification)
+            ApplicationRepository.commit()
 
             flash("Application updated successfully!", "success")
 
         except SQLAlchemyError:
-            db.session.rollback()
+            ApplicationRepository.rollback()
             flash(
                 "An error occurred while updating the application.",
                 "error"
@@ -288,15 +287,13 @@ class ApplicationController:
         if company_id is None:
             abort(403)
 
-        application = (
-            Application.query
-            .join(Opportunity)
-            .filter(
-                Application.application_id == application_id,
-                Opportunity.company_id == company_id
-            )
-            .first_or_404()
+        application = ApplicationRepository.get_application_by_company(
+            application_id,
+            company_id
         )
+
+        if application is None:
+            abort(404)
 
         cv = application.cv
 
