@@ -1,75 +1,19 @@
-import os
-import uuid
 
 from flask import (
-    current_app,
     render_template,
     request,
     session,
     flash,
     redirect,
     url_for,
+    abort,
 )
 
-from src.extensions import db
 from src.models.cv import CV
-from src.models.student_profile import StudentProfile
-from src.utils.file_helpers import validate_file, get_safe_filename
-
-
-MAX_CV_SIZE = 5 * 1024 * 1024
-
-ALLOWED_EXTENSIONS = {"pdf", "docx"}
-
-
-def get_upload_folder():
-    """Return the absolute path of the CV upload folder."""
-    upload_folder = current_app.config["UPLOAD_FOLDER"]
-
-    if not os.path.isabs(upload_folder):
-        project_root = os.path.abspath(
-            os.path.join(current_app.root_path, "..")
-        )
-        upload_folder = os.path.join(project_root, upload_folder)
-
-    upload_folder = os.path.realpath(upload_folder)
-    os.makedirs(upload_folder, exist_ok=True)
-
-    return upload_folder
-
-
-def resolve_cv_path(file_path):
-    """Resolve a stored CV path and prevent path traversal."""
-    if not file_path:
-        return None
-
-    upload_folder = get_upload_folder()
-    project_root = os.path.abspath(
-        os.path.join(current_app.root_path, "..")
-    )
-
-    if os.path.isabs(file_path):
-        absolute_path = os.path.realpath(file_path)
-
-    elif os.path.basename(file_path) == file_path:
-        absolute_path = os.path.realpath(
-            os.path.join(upload_folder, file_path)
-        )
-
-    else:
-        absolute_path = os.path.realpath(
-            os.path.join(project_root, file_path)
-        )
-
-    try:
-        if os.path.commonpath(
-            [upload_folder, absolute_path]
-        ) != upload_folder:
-            return None
-    except ValueError:
-        return None
-
-    return absolute_path
+from src.repositories.cv_repository import CVRepository
+from src.adapters.cv_storage_adapter import CVStorageAdapter
+from src.strategies.cv_validation_strategy import CVFileValidator
+from src.utils.file_helpers import get_safe_filename
 
 
 class CVController:
@@ -81,15 +25,11 @@ class CVController:
         if not user_id:
             return None
 
-        return StudentProfile.query.filter_by(
-            user_id=user_id
-        ).first()
+        return CVRepository.get_student_by_user_id(user_id)
 
     @staticmethod
     def get_cv(student_id):
-        return CV.query.filter_by(
-            student_id=student_id
-        ).first()
+        return CVRepository.get_by_student_id(student_id)
 
     @staticmethod
     def manage_cv(student_id=None):
@@ -130,10 +70,7 @@ class CVController:
             file = request.files.get("cv_file")
 
         else:
-            student = db.session.get(
-                StudentProfile,
-                student_id
-            )
+            student = CVRepository.get_student_by_id(student_id)
 
             if student is None:
                 return False, "Student account was not found."
@@ -145,15 +82,10 @@ class CVController:
 
             return False, message
 
-        if file is None or not file.filename:
-            return fail("Please select a CV file.")
-
-        is_valid, message = validate_file(file)
+        validator = CVFileValidator()
+        is_valid, message = validator.validate(file)
 
         if not is_valid:
-            if file.filename.lower().endswith(".docx"):
-                message = "The uploaded DOCX file is corrupted or invalid."
-
             return fail(message)
 
         original_name = get_safe_filename(file.filename)
@@ -163,83 +95,53 @@ class CVController:
 
         extension = original_name.rsplit(".", 1)[1].lower()
 
-        if extension not in ALLOWED_EXTENSIONS:
-            return fail("Only PDF and DOCX files are allowed.")
-
-        file_path = None
-        old_file_path = None
+        existing_cv = CVController.get_cv(student_id)
+        old_file_path = existing_cv.file_path if existing_cv else None
+        new_file_path = None
 
         try:
-            upload_folder = get_upload_folder()
-
-            stored_filename = (
-                f"{uuid.uuid4().hex}.{extension}"
+            new_file_path, file_size = CVStorageAdapter.save(
+                file,
+                extension
             )
-
-            file_path = os.path.join(
-                upload_folder,
-                stored_filename
-            )
-
-            existing_cv = CVController.get_cv(student_id)
-
-            if existing_cv:
-                old_file_path = resolve_cv_path(
-                    existing_cv.file_path
-                )
-
-            file.save(file_path)
-
-            file_size = os.path.getsize(file_path)
-
-            if file_size == 0:
-                raise ValueError("Uploaded file is empty.")
-
-            if file_size > MAX_CV_SIZE:
-                raise ValueError("CV file exceeds the 5 MB limit.")
 
             if existing_cv:
                 existing_cv.file_name = original_name
-                existing_cv.file_path = file_path
+                existing_cv.file_path = new_file_path
                 existing_cv.file_type = extension
                 existing_cv.file_size = file_size
-
             else:
                 new_cv = CV(
                     student_id=student_id,
                     file_name=original_name,
-                    file_path=file_path,
+                    file_path=new_file_path,
                     file_type=extension,
                     file_size=file_size
                 )
+                CVRepository.add(new_cv)
 
-                db.session.add(new_cv)
-
-            db.session.commit()
+            CVRepository.commit()
 
         except Exception:
-            db.session.rollback()
+            CVRepository.rollback()
 
             try:
-                if file_path and os.path.isfile(file_path):
-                    os.remove(file_path)
+                CVStorageAdapter.delete(new_file_path)
             except OSError:
-                current_app.logger.warning(
-                    "Could not remove uploaded file after failure.",
-                    exc_info=True
-                )
+                pass
 
+            from flask import current_app
             current_app.logger.exception("CV upload failed")
 
             return fail(
                 "An error occurred while uploading the CV."
             )
 
-        if old_file_path and old_file_path != file_path:
+        if old_file_path and old_file_path != new_file_path:
             try:
-                if os.path.isfile(old_file_path):
-                    os.remove(old_file_path)
+                CVStorageAdapter.delete(old_file_path)
             except OSError:
+                from flask import current_app
                 current_app.logger.warning(
                     "Could not delete the previous CV file.",
                     exc_info=True
@@ -271,10 +173,7 @@ class CVController:
             student_id = student.student_id
 
         else:
-            student = db.session.get(
-                StudentProfile,
-                student_id
-            )
+            student = CVRepository.get_student_by_id(student_id)
 
             if student is None:
                 return False, "Student account was not found."
@@ -290,15 +189,16 @@ class CVController:
 
             return False, message
 
-        file_path = resolve_cv_path(cv.file_path)
+        file_path = cv.file_path
 
         try:
-            db.session.delete(cv)
-            db.session.commit()
+            CVRepository.delete(cv)
+            CVRepository.commit()
 
         except Exception:
-            db.session.rollback()
+            CVRepository.rollback()
 
+            from flask import current_app
             current_app.logger.exception(
                 "CV database deletion failed"
             )
@@ -311,14 +211,14 @@ class CVController:
 
             return False, message
 
-        if file_path and os.path.isfile(file_path):
-            try:
-                os.remove(file_path)
-            except OSError:
-                current_app.logger.warning(
-                    "CV record deleted, but physical file could not be removed.",
-                    exc_info=True
-                )
+        try:
+            CVStorageAdapter.delete(file_path)
+        except OSError:
+            from flask import current_app
+            current_app.logger.warning(
+                "CV record deleted, but physical file could not be removed.",
+                exc_info=True
+            )
 
         message = "CV deleted successfully."
 

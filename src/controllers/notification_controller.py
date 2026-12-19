@@ -1,4 +1,3 @@
-
 from datetime import datetime
 
 from flask import (
@@ -11,8 +10,7 @@ from flask import (
 
 from sqlalchemy.exc import SQLAlchemyError
 
-from src.extensions import db
-from src.models.notification import Notification
+from src.repositories.notification_repository import NotificationRepository
 
 
 class NotificationController:
@@ -24,12 +22,7 @@ class NotificationController:
         if not user_id:
             return redirect(url_for("auth.login"))
 
-        notifications = (
-            Notification.query
-            .filter_by(user_id=user_id)
-            .order_by(Notification.created_at.desc())
-            .all()
-        )
+        notifications = NotificationRepository.get_by_user_id(user_id)
 
         unread_count = sum(
             1 for notification in notifications
@@ -49,20 +42,20 @@ class NotificationController:
         if not user_id:
             return redirect(url_for("auth.login"))
 
-        notification = Notification.query.filter_by(
-            notification_id=notification_id,
-            user_id=user_id
-        ).first_or_404()
+        notification = NotificationRepository.get_by_id_and_user(
+            notification_id,
+            user_id
+        )
 
         if notification.read_at is None:
             try:
                 notification.read_at = datetime.utcnow()
-                db.session.commit()
+                NotificationRepository.commit()
 
                 flash("Notification marked as read.", "success")
 
             except SQLAlchemyError:
-                db.session.rollback()
+                NotificationRepository.rollback()
                 flash("Could not update notification.", "error")
 
         return redirect(url_for("notification.notifications"))
