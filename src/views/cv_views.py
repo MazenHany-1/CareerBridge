@@ -1,20 +1,15 @@
 
-import os
-
 from flask import (
     Blueprint,
     request,
     redirect,
     url_for,
     flash,
-    send_file,
     abort,
 )
 
-from src.controllers.cv_controller import (
-    CVController,
-    resolve_cv_path,
-)
+from src.controllers.cv_controller import CVController
+from src.adapters.cv_storage_adapter import CVStorageAdapter
 from src.utils.auth_helpers import get_current_student_id
 
 
@@ -23,15 +18,6 @@ cv_bp = Blueprint(
     __name__,
     url_prefix="/student/cv"
 )
-
-
-ALLOWED_EXTENSIONS = {
-    ".pdf": "application/pdf",
-    ".docx": (
-        "application/vnd.openxmlformats-officedocument."
-        "wordprocessingml.document"
-    ),
-}
 
 
 def _get_authenticated_student():
@@ -51,28 +37,17 @@ def _send_current_cv(as_attachment=False):
     if cv is None:
         abort(404, description="CV not found.")
 
-    file_path = resolve_cv_path(cv.file_path)
-
-    if not file_path or not os.path.isfile(file_path):
-        abort(404, description="CV file does not exist.")
-
-    extension = os.path.splitext(file_path)[1].lower()
-
-    if extension not in ALLOWED_EXTENSIONS:
-        abort(404, description="Unsupported CV file type.")
-
-    stored_type = str(cv.file_type).lower().lstrip(".")
-
-    if stored_type != extension.lstrip("."):
-        abort(404, description="CV file type mismatch.")
-
-    return send_file(
-        file_path,
-        mimetype=ALLOWED_EXTENSIONS[extension],
-        as_attachment=as_attachment,
-        download_name=os.path.basename(cv.file_name),
-        conditional=True,
+    response = CVStorageAdapter.download(
+        cv.file_path,
+        cv.file_name,
+        cv.file_type,
+        as_attachment=as_attachment
     )
+
+    if response is None:
+        abort(404, description="CV file is missing or invalid.")
+
+    return response
 
 
 @cv_bp.route("/", methods=["GET"])
