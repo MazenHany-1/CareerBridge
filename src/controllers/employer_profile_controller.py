@@ -1,10 +1,13 @@
 
 from flask import render_template, request, session, flash, redirect, url_for
-from src.extensions import db
-from src.models.employer_profile import EmployerProfile
+
+from src.repositories.employer_profile_repository import (
+    EmployerProfileRepository
+)
 
 
 class EmployerProfileController:
+
     @staticmethod
     def dashboard():
         return render_template("employer/dashboard.html")
@@ -13,9 +16,9 @@ class EmployerProfileController:
     def profile():
         user_id = session.get("user_id")
 
-        employer_profile = EmployerProfile.query.filter_by(
-            user_id=user_id
-        ).first()
+        employer_profile = EmployerProfileRepository.get_by_user_id(
+            user_id
+        )
 
         if not employer_profile:
             flash("Company profile not found.", "error")
@@ -40,13 +43,22 @@ class EmployerProfileController:
             employer_profile.contact_info = contact_info or None
 
             try:
-                db.session.commit()
-                flash("Company profile updated successfully!", "success")
+                EmployerProfileRepository.commit()
+
+                flash(
+                    "Company profile updated successfully!",
+                    "success"
+                )
+
                 return redirect(url_for("employer.profile"))
 
             except Exception:
-                db.session.rollback()
-                flash("Something went wrong. Please try again.", "error")
+                EmployerProfileRepository.rollback()
+
+                flash(
+                    "Something went wrong. Please try again.",
+                    "error"
+                )
 
         return render_template(
             "employer/profile.html",

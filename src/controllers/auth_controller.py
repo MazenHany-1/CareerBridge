@@ -4,11 +4,9 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from sqlalchemy.exc import IntegrityError
 from email_validator import validate_email, EmailNotValidError
 
-from src.extensions import db
 from src.models.user import User
-from src.models.student_profile import StudentProfile
-from src.models.employer_profile import EmployerProfile
 from src.models.enums import UserRole, AccountStatus, VerificationStatus
+from src.repositories.auth_repository import AuthRepository
 
 
 class AuthController:
@@ -29,7 +27,7 @@ class AuthController:
             flash("Invalid email or password.", "error")
             return render_template("auth/login.html")
 
-        user = User.query.filter_by(email=email).first()
+        user = AuthRepository.get_user_by_email(email)
 
         if not user or not check_password_hash(user.password_hash, password):
             flash("Invalid email or password.", "error")
@@ -40,9 +38,9 @@ class AuthController:
             return render_template("auth/login.html")
 
         if user.role == UserRole.EMPLOYER:
-            employer = EmployerProfile.query.filter_by(
-                user_id=user.user_id
-            ).first()
+            employer = AuthRepository.get_employer_by_user_id(
+                user.user_id
+            )
 
             if (
                 not employer
@@ -131,7 +129,7 @@ class AuthController:
                 flash("Company name must not exceed 150 characters.", "error")
                 return render_template("auth/register.html")
 
-        existing_user = User.query.filter_by(email=email).first()
+        existing_user = AuthRepository.get_user_by_email(email)
 
         if existing_user:
             flash("This email is already registered.", "error")
@@ -146,22 +144,21 @@ class AuthController:
         )
 
         try:
-            db.session.add(new_user)
-            db.session.flush()
+            AuthRepository.add_user(new_user)
+            AuthRepository.flush()
 
             if role == "STUDENT":
-                profile = StudentProfile(
-                    user_id=new_user.user_id
+                AuthRepository.add_student_profile(
+                    new_user.user_id
                 )
             else:
-                profile = EmployerProfile(
-                    user_id=new_user.user_id,
-                    company_name=company_name,
-                    verification_status=VerificationStatus.PENDING
+                AuthRepository.add_employer_profile(
+                    new_user.user_id,
+                    company_name,
+                    VerificationStatus.PENDING
                 )
 
-            db.session.add(profile)
-            db.session.commit()
+            AuthRepository.commit()
 
             flash(
                 "Registration successful! You can now log in.",
@@ -170,12 +167,12 @@ class AuthController:
             return redirect(url_for("auth.login"))
 
         except IntegrityError:
-            db.session.rollback()
+            AuthRepository.rollback()
             flash("This email is already registered.", "error")
             return render_template("auth/register.html")
 
         except Exception:
-            db.session.rollback()
+            AuthRepository.rollback()
             flash("Registration failed. Please try again.", "error")
             return render_template("auth/register.html")
 

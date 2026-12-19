@@ -8,13 +8,12 @@ from flask import (
     flash,
     redirect,
     url_for,
+    abort,
 )
 
-from src.extensions import db
 from src.models.opportunity import Opportunity
-from src.models.category import Category
-from src.models.employer_profile import EmployerProfile
 from src.models.enums import OpportunityType, OpportunityStatus
+from src.repositories.opportunity_repository import OpportunityRepository
 
 
 class OpportunityController:
@@ -22,23 +21,22 @@ class OpportunityController:
     # Member 3: Search opportunities
     @staticmethod
     def search():
-
-        opportunities = Opportunity.query.filter_by(
-        status=OpportunityStatus.OPEN
-    ).order_by(
-        Opportunity.created_at.desc()
-    ).all()
+        opportunities = OpportunityRepository.get_open_opportunities()
 
         return render_template(
-        "student/opportunity_search.html",
-        opportunities=opportunities
-                                        )
-        
+            "student/opportunity_search.html",
+            opportunities=opportunities
+        )
 
     # Member 3: View opportunity details
     @staticmethod
     def details(opportunity_id):
-        opportunity = Opportunity.query.get_or_404(opportunity_id)
+        opportunity = OpportunityRepository.get_opportunity_by_id(
+            opportunity_id
+        )
+
+        if opportunity is None:
+            abort(404)
 
         return render_template(
             "student/opportunity_details.html",
@@ -50,21 +48,25 @@ class OpportunityController:
     # Member 2: Manage company opportunities
     @staticmethod
     def manage(company_id=None):
-
         if company_id is None:
             user_id = session.get("user_id")
 
             if not user_id:
                 return redirect(url_for("auth.login"))
 
-            company = EmployerProfile.query.filter_by(
-                user_id=user_id
-            ).first_or_404()
+            company = OpportunityRepository.get_employer_by_user_id(
+                user_id
+            )
+
+            if company is None:
+                abort(404)
 
             company_id = company.company_id
 
         else:
-            company = db.session.get(EmployerProfile, company_id)
+            company = OpportunityRepository.get_employer_by_id(
+                company_id
+            )
 
             if company is None:
                 return "Company account was not found.", 404
@@ -73,9 +75,7 @@ class OpportunityController:
             flash("Your company account is awaiting approval.", "error")
             return redirect(url_for("employer.dashboard"))
 
-        categories = Category.query.order_by(
-            Category.category_name
-        ).all()
+        categories = OpportunityRepository.get_all_categories()
 
         if request.method == "POST":
             success, message = OpportunityController.save_opportunity(
@@ -86,11 +86,9 @@ class OpportunityController:
             flash(message, "success" if success else "error")
             return redirect(url_for("employer.opportunities"))
 
-        opportunities = Opportunity.query.filter_by(
-            company_id=company_id
-        ).order_by(
-            Opportunity.created_at.desc()
-        ).all()
+        opportunities = OpportunityRepository.get_opportunities_by_company(
+            company_id
+        )
 
         return render_template(
             "employer/opportunity_management.html",
@@ -101,8 +99,7 @@ class OpportunityController:
     # Member 2: Display create/edit form
     @staticmethod
     def opportunity_form(company_id, opportunity_id=None):
-
-        company = db.session.get(EmployerProfile, company_id)
+        company = OpportunityRepository.get_employer_by_id(company_id)
 
         if company is None:
             return "Company account was not found.", 404
@@ -110,17 +107,20 @@ class OpportunityController:
         if company.verification_status.name != "APPROVED":
             return "Your company account is awaiting approval.", 403
 
-        categories = Category.query.order_by(
-            Category.category_name
-        ).all()
+        categories = OpportunityRepository.get_all_categories()
 
         opportunity = None
 
         if opportunity_id is not None:
-            opportunity = Opportunity.query.filter_by(
-                opportunity_id=opportunity_id,
-                company_id=company_id
-            ).first_or_404()
+            opportunity = (
+                OpportunityRepository.get_opportunity_by_id_or_company(
+                    opportunity_id,
+                    company_id
+                )
+            )
+
+            if opportunity is None:
+                abort(404)
 
         return render_template(
             "employer/opportunity_form.html",
@@ -132,8 +132,7 @@ class OpportunityController:
     # Member 2: Create or update opportunity
     @staticmethod
     def save_opportunity(company_id, form_data, opportunity_id=None):
-
-        company = db.session.get(EmployerProfile, company_id)
+        company = OpportunityRepository.get_employer_by_id(company_id)
 
         if company is None:
             return False, "Company account was not found."
@@ -158,7 +157,7 @@ class OpportunityController:
         if category_id is None:
             return False, "Please select a valid category."
 
-        category = db.session.get(Category, category_id)
+        category = OpportunityRepository.get_category_by_id(category_id)
 
         if category is None:
             return False, "Please select a valid category."
@@ -198,10 +197,12 @@ class OpportunityController:
             return False, "Deadline cannot be in the past."
 
         if opportunity_id is not None:
-            opportunity = Opportunity.query.filter_by(
-                opportunity_id=opportunity_id,
-                company_id=company_id
-            ).first()
+            opportunity = (
+                OpportunityRepository.get_opportunity_by_id_or_company(
+                    opportunity_id,
+                    company_id
+                )
+            )
 
             if opportunity is None:
                 return False, "Opportunity not found."
@@ -214,7 +215,8 @@ class OpportunityController:
                 company_id=company_id,
                 status=OpportunityStatus.OPEN
             )
-            db.session.add(opportunity)
+
+            OpportunityRepository.add(opportunity)
 
         opportunity.title = title
         opportunity.description = description
@@ -226,18 +228,17 @@ class OpportunityController:
         opportunity.deadline = deadline
 
         try:
-            db.session.commit()
+            OpportunityRepository.commit()
             return True, "Opportunity saved successfully."
 
         except Exception:
-            db.session.rollback()
+            OpportunityRepository.rollback()
             return False, "An error occurred while saving the opportunity."
 
     # Member 2: Close opportunity
     @staticmethod
     def close_opportunity(company_id, opportunity_id):
-
-        company = db.session.get(EmployerProfile, company_id)
+        company = OpportunityRepository.get_employer_by_id(company_id)
 
         if company is None:
             return False, "Company account was not found."
@@ -245,10 +246,12 @@ class OpportunityController:
         if company.verification_status.name != "APPROVED":
             return False, "Your company account is awaiting approval."
 
-        opportunity = Opportunity.query.filter_by(
-            opportunity_id=opportunity_id,
-            company_id=company_id
-        ).first()
+        opportunity = (
+            OpportunityRepository.get_opportunity_by_id_or_company(
+                opportunity_id,
+                company_id
+            )
+        )
 
         if opportunity is None:
             return False, "Opportunity not found."
@@ -258,10 +261,10 @@ class OpportunityController:
 
         try:
             opportunity.status = OpportunityStatus.CLOSED
-            db.session.commit()
+            OpportunityRepository.commit()
 
             return True, "Opportunity closed successfully."
 
         except Exception:
-            db.session.rollback()
+            OpportunityRepository.rollback()
             return False, "An error occurred while closing the opportunity."

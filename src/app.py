@@ -1,11 +1,12 @@
 
-from flask_wtf.csrf import CSRFProtect
+import os
+
 from flask import Flask, redirect, url_for, session
 from sqlalchemy import text
 
-from src.config import Config
-from src.extensions import db
-from src.models.notification import Notification
+from src.config import configurations
+from src.extensions import db, csrf
+from src.repositories.notification_repository import NotificationRepository
 
 from src.views.auth_views import auth_bp
 from src.views.student_views import student_bp
@@ -18,18 +19,36 @@ from src.views.notification_views import notification_bp
 from src.views.admin_views import admin_bp
 
 
-def create_app():
-    app = Flask(__name__)
-    app.config.from_object(Config)
+def create_app(config_name="development"):
+    """
+    Application Factory.
 
-    # CSRF Protection
-    csrf = CSRFProtect()
+    Creates and configures a Flask application
+    based on the selected environment.
+    """
+
+    app = Flask(__name__)
+
+    # Load environment-specific configuration
+    if isinstance(config_name, str):
+        selected_config = configurations.get(config_name.lower())
+
+        if selected_config is None:
+            raise ValueError(
+                f"Unknown configuration: {config_name}"
+            )
+
+        app.config.from_object(selected_config)
+
+    else:
+        # Also allow passing a custom configuration class
+        app.config.from_object(config_name)
+
+    # Initialize shared extensions
+    db.init_app(app)
     csrf.init_app(app)
 
-    # Database Initialization
-    db.init_app(app)
-
-    # Register Blueprints
+    # Register application blueprints
     blueprints = [
         auth_bp,
         student_bp,
@@ -54,10 +73,9 @@ def create_app():
         unread_count = 0
 
         if user_id and role in ("STUDENT", "EMPLOYER"):
-            unread_count = Notification.query.filter_by(
-                user_id=user_id,
-                read_at=None
-            ).count()
+            unread_count = (
+                NotificationRepository.get_unread_count(user_id)
+            )
 
         return {
             "unread_notifications_count": unread_count
@@ -88,6 +106,7 @@ def create_app():
     def db_check():
         try:
             db.session.execute(text("SELECT 1"))
+
             return "MySQL database connection successful!"
 
         except Exception:
@@ -97,12 +116,15 @@ def create_app():
     return app
 
 
-app = create_app()
+# Default application instance
+app = create_app(
+    os.getenv("FLASK_CONFIG", "development")
+)
 
 
 if __name__ == "__main__":
     app.run(
         host="127.0.0.1",
         port=5000,
-        debug=False
+        debug=app.config["DEBUG"]
     )

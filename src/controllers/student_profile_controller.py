@@ -1,9 +1,13 @@
 
 from flask import render_template, request, session, flash, redirect, url_for
-from src.extensions import db
-from src.models.student_profile import StudentProfile
+
+from src.repositories.student_profile_repository import (
+    StudentProfileRepository
+)
+
 
 class StudentProfileController:
+
     @staticmethod
     def dashboard():
         return render_template("student/dashboard.html")
@@ -12,9 +16,9 @@ class StudentProfileController:
     def profile():
         user_id = session.get("user_id")
 
-        student_profile = StudentProfile.query.filter_by(
-            user_id=user_id
-        ).first()
+        student_profile = StudentProfileRepository.get_by_user_id(
+            user_id
+        )
 
         if not student_profile:
             flash("Student profile not found.", "error")
@@ -28,8 +32,10 @@ class StudentProfileController:
             if graduation_year:
                 try:
                     graduation_year = int(graduation_year)
+
                     if graduation_year < 2000 or graduation_year > 2100:
                         raise ValueError
+
                 except ValueError:
                     flash("Please enter a valid graduation year.", "error")
                     return render_template(
@@ -44,12 +50,18 @@ class StudentProfileController:
             student_profile.graduation_year = graduation_year
 
             try:
-                db.session.commit()
+                StudentProfileRepository.commit()
+
                 flash("Profile updated successfully!", "success")
                 return redirect(url_for("student.profile"))
+
             except Exception:
-                db.session.rollback()
-                flash("Something went wrong. Please try again.", "error")
+                StudentProfileRepository.rollback()
+
+                flash(
+                    "Something went wrong. Please try again.",
+                    "error"
+                )
 
         return render_template(
             "student/profile.html",

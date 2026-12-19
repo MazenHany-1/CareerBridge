@@ -1,17 +1,9 @@
 
 from flask import render_template, redirect, url_for, flash, abort
 from sqlalchemy.exc import SQLAlchemyError
-from src.extensions import db
 
-from src.models.student_profile import StudentProfile
-from src.models.opportunity import Opportunity
-from src.models.application import Application
-
-from src.models.employer_profile import EmployerProfile
+from src.repositories.admin_repository import AdminRepository
 from src.models.notification import Notification
-from src.models.user import User
-from src.models.category import Category
-from src.models.skill import Skill
 
 from src.models.enums import (
     VerificationStatus,
@@ -26,21 +18,19 @@ class AdminController:
     @staticmethod
     def dashboard():
 
-        total_students = User.query.filter_by(
-            role=UserRole.STUDENT
-        ).count()
+        total_students = AdminRepository.count_users_by_role(
+            UserRole.STUDENT
+        )
 
-        total_employers = User.query.filter_by(
-            role=UserRole.EMPLOYER
-        ).count()
+        total_employers = AdminRepository.count_users_by_role(
+            UserRole.EMPLOYER
+        )
 
-        pending_companies = EmployerProfile.query.filter_by(
-            verification_status=VerificationStatus.PENDING
-        ).count()
+        pending_companies = AdminRepository.count_pending_companies()
 
-        total_opportunities = Opportunity.query.count()
+        total_opportunities = AdminRepository.count_opportunities()
 
-        total_applications = Application.query.count()
+        total_applications = AdminRepository.count_applications()
 
         return render_template(
             "admin/dashboard.html",
@@ -56,11 +46,7 @@ class AdminController:
     @staticmethod
     def employers():
 
-        pending_companies = EmployerProfile.query.filter_by(
-            verification_status=VerificationStatus.PENDING
-        ).order_by(
-            EmployerProfile.company_id.desc()
-        ).all()
+        pending_companies = AdminRepository.get_pending_companies()
 
         return render_template(
             "admin/employer_approval.html",
@@ -70,7 +56,7 @@ class AdminController:
     @staticmethod
     def approve_employer(company_id):
 
-        company = db.session.get(EmployerProfile, company_id)
+        company = AdminRepository.get_company_by_id(company_id)
 
         if not company:
             abort(404)
@@ -88,13 +74,13 @@ class AdminController:
                 notification_type=NotificationType.ANNOUNCEMENT
             )
 
-            db.session.add(notification)
-            db.session.commit()
+            AdminRepository.add_notification(notification)
+            AdminRepository.commit()
 
             flash("Company approved successfully!", "success")
 
         except SQLAlchemyError:
-            db.session.rollback()
+            AdminRepository.rollback()
             flash("An error occurred while approving the company.", "error")
 
         return redirect(url_for("admin.employers"))
@@ -102,7 +88,7 @@ class AdminController:
     @staticmethod
     def reject_employer(company_id):
 
-        company = db.session.get(EmployerProfile, company_id)
+        company = AdminRepository.get_company_by_id(company_id)
 
         if not company:
             abort(404)
@@ -120,13 +106,13 @@ class AdminController:
                 notification_type=NotificationType.ANNOUNCEMENT
             )
 
-            db.session.add(notification)
-            db.session.commit()
+            AdminRepository.add_notification(notification)
+            AdminRepository.commit()
 
             flash("Company rejected successfully!", "success")
 
         except SQLAlchemyError:
-            db.session.rollback()
+            AdminRepository.rollback()
             flash("An error occurred while rejecting the company.", "error")
 
         return redirect(url_for("admin.employers"))
@@ -136,25 +122,13 @@ class AdminController:
     @staticmethod
     def management():
 
-        students = User.query.filter_by(
-            role=UserRole.STUDENT
-        ).order_by(
-            User.user_id.desc()
-        ).all()
+        students = AdminRepository.get_users_by_role(UserRole.STUDENT)
 
-        employers = User.query.filter_by(
-            role=UserRole.EMPLOYER
-        ).order_by(
-            User.user_id.desc()
-        ).all()
+        employers = AdminRepository.get_users_by_role(UserRole.EMPLOYER)
 
-        categories = Category.query.order_by(
-            Category.category_id.desc()
-        ).all()
+        categories = AdminRepository.get_all_categories()
 
-        skills = Skill.query.order_by(
-            Skill.skill_id.desc()
-        ).all()
+        skills = AdminRepository.get_all_skills()
 
         return render_template(
             "admin/management.html",
@@ -169,7 +143,7 @@ class AdminController:
     @staticmethod
     def toggle_user_status(user_id):
 
-        user = db.session.get(User, user_id)
+        user = AdminRepository.get_user_by_id(user_id)
 
         if not user:
             abort(404)
@@ -196,11 +170,11 @@ class AdminController:
                 user.account_status = AccountStatus.ACTIVE
                 message = "Account activated successfully!"
 
-            db.session.commit()
+            AdminRepository.commit()
             flash(message, "success")
 
         except SQLAlchemyError:
-            db.session.rollback()
+            AdminRepository.rollback()
             flash("An error occurred while updating the account.", "error")
 
         return redirect(url_for("admin.management"))
