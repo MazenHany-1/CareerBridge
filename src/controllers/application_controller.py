@@ -250,10 +250,7 @@ class ApplicationController:
 
         elif decision == "reject":
             new_status = ApplicationStatus.REJECTED
-            notification_message = (
-                f"Your application for "
-                f"{application.opportunity.title} has been rejected."
-            )
+            notification_message = "Your application has been rejected."
 
         else:
             flash("Invalid application decision.", "error")

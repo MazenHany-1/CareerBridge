@@ -13,6 +13,7 @@ from werkzeug.security import (
     check_password_hash
 )
 
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from email_validator import validate_email, EmailNotValidError
 
@@ -58,9 +59,7 @@ class AuthController:
             flash("Your account is suspended.", "error")
             return render_template("auth/login.html")
 
-        # Make sure an employer has a company profile.
-        # Pending employers are allowed to log in and complete
-        # their company profile while waiting for approval.
+        # Check employer profile and verification status.
         if user.role == UserRole.EMPLOYER:
 
             employer = EmployerProfile.query.filter_by(
@@ -69,6 +68,27 @@ class AuthController:
 
             if not employer:
                 flash("Company profile not found.", "error")
+                return render_template("auth/login.html")
+
+            if employer.verification_status == VerificationStatus.PENDING:
+                flash(
+                    "Your company account is awaiting approval.",
+                    "error"
+                )
+                return render_template("auth/login.html")
+
+            if employer.verification_status == VerificationStatus.REJECTED:
+                flash(
+                    "Your company registration has been rejected.",
+                    "error"
+                )
+                return render_template("auth/login.html")
+
+            if employer.verification_status != VerificationStatus.APPROVED:
+                flash(
+                    "Your company account is not approved.",
+                    "error"
+                )
                 return render_template("auth/login.html")
 
         session.clear()
@@ -154,6 +174,21 @@ class AuthController:
                 )
                 return render_template("auth/register.html")
 
+            # Prevent duplicate company names.
+            existing_company = EmployerProfile.query.filter(
+                func.lower(func.trim(EmployerProfile.company_name))
+                == company_name.lower()
+            ).first()
+
+            if existing_company:
+                flash(
+                    "A company with this name is already registered. "
+                    "Please contact the administrator if the previous "
+                    "registration was rejected.",
+                    "error"
+                )
+                return render_template("auth/register.html")
+
         if User.query.filter_by(email=email).first():
             flash("This email is already registered.", "error")
             return render_template("auth/register.html")
@@ -202,7 +237,7 @@ class AuthController:
         except IntegrityError:
 
             db.session.rollback()
-            flash("This email is already registered.", "error")
+            flash("This email or company is already registered.", "error")
             return render_template("auth/register.html")
 
         except Exception:
