@@ -10,8 +10,7 @@ from flask import (
     current_app
 )
 
-from src.extensions import db
-from src.models.employer_profile import EmployerProfile
+from src.repositories.employer_profile_repository import EmployerProfileRepository
 from src.models.enums import UserRole
 from src.utils.auth_helpers import get_current_user
 from src.utils.file_helpers import save_uploaded_image
@@ -31,9 +30,7 @@ class EmployerProfileController:
             )
             return redirect(url_for("auth.login"))
 
-        employer_profile = EmployerProfile.query.filter_by(
-            user_id=user.user_id
-        ).first()
+        employer_profile = EmployerProfileRepository.get_by_user_id(user.user_id)
 
         if employer_profile is None:
             flash("Company profile not found.", "error")
@@ -56,9 +53,7 @@ class EmployerProfileController:
             )
             return redirect(url_for("auth.login"))
 
-        employer_profile = EmployerProfile.query.filter_by(
-            user_id=user.user_id
-        ).first()
+        employer_profile = EmployerProfileRepository.get_by_user_id(user.user_id)
 
         if employer_profile is None:
             flash("Company profile not found.", "error")
@@ -149,7 +144,7 @@ class EmployerProfileController:
                     if new_logo:
                         employer_profile.logo = new_logo
 
-                    db.session.commit()
+                    EmployerProfileRepository.commit()
 
                     # Delete the old logo only after successful commit.
                     if new_logo and old_logo:
@@ -189,7 +184,7 @@ class EmployerProfileController:
 
                 except ValueError as error:
 
-                    db.session.rollback()
+                    EmployerProfileRepository.rollback()
 
                     if new_logo:
                         new_path = os.path.join(
@@ -210,7 +205,7 @@ class EmployerProfileController:
 
                 except Exception:
 
-                    db.session.rollback()
+                    EmployerProfileRepository.rollback()
 
                     if new_logo:
                         new_path = os.path.join(

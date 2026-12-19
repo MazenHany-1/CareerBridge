@@ -1,4 +1,3 @@
-
 from datetime import datetime
 
 from flask import (
@@ -7,34 +6,22 @@ from flask import (
     flash,
     redirect,
     url_for,
+    abort,
 )
-
 from sqlalchemy.exc import SQLAlchemyError
 
-from src.extensions import db
-from src.models.notification import Notification
+from src.repositories.notification_repository import NotificationRepository
 
 
 class NotificationController:
-
     @staticmethod
     def notifications():
         user_id = session.get("user_id")
-
         if not user_id:
             return redirect(url_for("auth.login"))
 
-        notifications = (
-            Notification.query
-            .filter_by(user_id=user_id)
-            .order_by(Notification.created_at.desc())
-            .all()
-        )
-
-        unread_count = sum(
-            1 for notification in notifications
-            if notification.read_at is None
-        )
+        notifications = NotificationRepository.get_by_user_id(user_id)
+        unread_count = NotificationRepository.get_unread_count(user_id)
 
         return render_template(
             "student/notifications.html",
@@ -45,24 +32,22 @@ class NotificationController:
     @staticmethod
     def mark_as_read(notification_id):
         user_id = session.get("user_id")
-
         if not user_id:
             return redirect(url_for("auth.login"))
 
-        notification = Notification.query.filter_by(
-            notification_id=notification_id,
-            user_id=user_id
-        ).first_or_404()
+        notification = NotificationRepository.get_by_id_and_user(
+            notification_id, user_id
+        )
+        if notification is None:
+            abort(404)
 
         if notification.read_at is None:
             try:
                 notification.read_at = datetime.utcnow()
-                db.session.commit()
-
+                NotificationRepository.commit()
                 flash("Notification marked as read.", "success")
-
             except SQLAlchemyError:
-                db.session.rollback()
+                NotificationRepository.rollback()
                 flash("Could not update notification.", "error")
 
         return redirect(url_for("notification.notifications"))

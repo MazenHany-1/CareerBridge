@@ -1,5 +1,6 @@
 
 from datetime import datetime
+
 from src.extensions import db
 from src.models.enums import ApplicationStatus
 
@@ -35,7 +36,7 @@ class Application(db.Model):
     cv_id = db.Column(
         db.Integer,
         db.ForeignKey("cv.cv_id"),
-        nullable=False
+        nullable=True
     )
 
     submitted_at = db.Column(
@@ -62,7 +63,9 @@ class Application(db.Model):
         back_populates="applications"
     )
 
-    cv = db.relationship("CV")
+    cv = db.relationship(
+        "CV"
+    )
 
     messages = db.relationship(
         "Message",

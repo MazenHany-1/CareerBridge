@@ -1,4 +1,3 @@
-
 from flask import (
     render_template,
     request,
@@ -10,8 +9,7 @@ from flask import (
 
 from sqlalchemy.exc import SQLAlchemyError
 
-from src.extensions import db
-from src.models.student_profile import StudentProfile
+from src.repositories.student_profile_repository import StudentProfileRepository
 from src.controllers.cv_controller import CVController
 
 
@@ -31,9 +29,7 @@ class StudentProfileController:
         if not user_id:
             return redirect(url_for("auth.login"))
 
-        student_profile = StudentProfile.query.filter_by(
-            user_id=user_id
-        ).first()
+        student_profile = StudentProfileRepository.get_by_user_id(user_id)
 
         if not student_profile:
             flash("Student profile not found.", "error")
@@ -69,12 +65,12 @@ class StudentProfileController:
             student_profile.graduation_year = graduation_year
 
             try:
-                db.session.commit()
+                StudentProfileRepository.commit()
                 flash("Profile updated successfully!", "success")
                 return redirect(url_for("student.profile"))
 
             except SQLAlchemyError:
-                db.session.rollback()
+                StudentProfileRepository.rollback()
                 flash(
                     "Something went wrong. Please try again.",
                     "error"
