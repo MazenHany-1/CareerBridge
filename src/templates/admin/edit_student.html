@@ -1,0 +1,79 @@
+﻿
+{% extends "base.html" %}
+
+{% block title %}Edit Student | CareerBridge{% endblock %}
+
+{% block content %}
+
+<div class="edit-student-container">
+
+    <h1>Edit Student</h1>
+
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div>
+            <label for="name">Full Name</label>
+            <input
+                type="text"
+                id="name"
+                name="name"
+                value="{{ student.name }}"
+                required
+            >
+        </div>
+
+        <div>
+            <label for="email">Email</label>
+            <input
+                type="email"
+                id="email"
+                name="email"
+                value="{{ student.email }}"
+                required
+            >
+        </div>
+
+        <div>
+            <label for="university">University</label>
+            <input
+                type="text"
+                id="university"
+                name="university"
+                value="{{ student.student_profile.university if student.student_profile else '' }}"
+            >
+        </div>
+
+        <div>
+            <label for="major">Major</label>
+            <input
+                type="text"
+                id="major"
+                name="major"
+                value="{{ student.student_profile.major if student.student_profile else '' }}"
+            >
+        </div>
+
+        <div>
+            <label for="graduation_year">Graduation Year</label>
+            <input
+                type="number"
+                id="graduation_year"
+                name="graduation_year"
+                min="1900"
+                max="2100"
+                value="{{ student.student_profile.graduation_year if student.student_profile and student.student_profile.graduation_year else '' }}"
+            >
+        </div>
+
+        <button type="submit">Save Changes</button>
+
+        <a href="{{ url_for('admin.management') }}">
+            Cancel
+        </a>
+
+    </form>
+
+</div>
+
+{% endblock %}
