@@ -27,6 +27,7 @@ from src.models.enums import (
     NotificationType,
 )
 
+# Import all application blueprints
 from src.views.auth_views import auth_bp
 from src.views.cv_views import cv_bp
 from src.views.opportunity_views import opportunity_bp
@@ -34,6 +35,8 @@ from src.views.application_views import application_bp
 from src.views.notification_views import notification_bp
 from src.views.message_views import message_bp
 from src.views.employer_views import employer_bp
+from src.views.student_views import student_bp
+from src.views.admin_views import admin_bp
 
 
 @pytest.fixture
@@ -58,27 +61,32 @@ def app(tmp_path):
     csrf = CSRFProtect()
     csrf.init_app(app)
 
-    # Register all blueprints
-    app.register_blueprint(auth_bp)
-    app.register_blueprint(cv_bp)
-    app.register_blueprint(opportunity_bp)
-    app.register_blueprint(application_bp)
-    app.register_blueprint(notification_bp)
-    app.register_blueprint(message_bp)
-    app.register_blueprint(employer_bp)
+    # Register all application blueprints
+    blueprints = [
+        auth_bp,
+        cv_bp,
+        opportunity_bp,
+        application_bp,
+        notification_bp,
+        message_bp,
+        employer_bp,
+        student_bp,
+        admin_bp,
+    ]
 
-    # Test-only routes required by base.html
+    for blueprint in blueprints:
+        app.register_blueprint(blueprint)
+
+    # Test-only home route
     @app.route("/")
     def home():
         return "Home"
 
-    @app.route("/student/dashboard", endpoint="student.dashboard")
-    def test_student_dashboard():
-        return "Student Dashboard"
-
     with app.app_context():
         db.create_all()
+
         yield app
+
         db.session.remove()
         db.drop_all()
 
@@ -96,10 +104,12 @@ def student(app):
         password_hash="test-hash",
         role=UserRole.STUDENT,
     )
+
     db.session.add(user)
     db.session.flush()
 
     profile = StudentProfile(user_id=user.user_id)
+
     db.session.add(profile)
     db.session.commit()
 
@@ -114,6 +124,7 @@ def company(app):
         password_hash="test-hash",
         role=UserRole.EMPLOYER,
     )
+
     db.session.add(user)
     db.session.flush()
 
@@ -122,6 +133,7 @@ def company(app):
         company_name="Test Company",
         verification_status=VerificationStatus.APPROVED,
     )
+
     db.session.add(profile)
     db.session.commit()
 
@@ -136,6 +148,7 @@ def other_company(app):
         password_hash="test-hash",
         role=UserRole.EMPLOYER,
     )
+
     db.session.add(user)
     db.session.flush()
 
@@ -144,6 +157,7 @@ def other_company(app):
         company_name="Other Company",
         verification_status=VerificationStatus.APPROVED,
     )
+
     db.session.add(profile)
     db.session.commit()
 
@@ -156,8 +170,10 @@ def category(app):
         category_name="Computer Science",
         description="Technology opportunities",
     )
+
     db.session.add(item)
     db.session.commit()
+
     return item
 
 
@@ -170,8 +186,10 @@ def cv(student):
         file_type="pdf",
         file_size=1024,
     )
+
     db.session.add(student_cv)
     db.session.commit()
+
     return student_cv
 
 
@@ -188,8 +206,10 @@ def opportunity(company, category):
         deadline=date.today() + timedelta(days=30),
         status=OpportunityStatus.OPEN,
     )
+
     db.session.add(item)
     db.session.commit()
+
     return item
 
 
@@ -197,6 +217,7 @@ def opportunity(company, category):
 def student_login(client, student):
     with client.session_transaction() as session:
         session["user_id"] = student.user_id
+
     return client
 
 
@@ -204,6 +225,7 @@ def student_login(client, student):
 def employer_login(client, company):
     with client.session_transaction() as session:
         session["user_id"] = company.user_id
+
     return client
 
 
@@ -214,6 +236,8 @@ def notification(student):
         message="Your application status has been updated.",
         notification_type=NotificationType.APPLICATION_UPDATE,
     )
+
     db.session.add(item)
     db.session.commit()
+
     return item

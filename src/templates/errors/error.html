@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} · {{ title }} | CareerBridge{% endblock %}
+{% block content %}
+<section class="page-shell"><div class="panel" style="max-width:680px;margin:45px auto;text-align:center;padding:48px 25px"><div style="font-size:54px;font-weight:800;color:#2563eb">{{ code }}</div><h1 style="color:#172554;margin:10px 0">{{ title }}</h1><p style="color:#64748b;line-height:1.7">{{ message }}</p><div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:24px"><a class="btn-primary" href="{{ url_for('home') }}">Back to Home</a>{% if not session.get('user_id') %}<a class="btn-primary" href="{{ url_for('auth.login') }}">Login</a>{% endif %}</div></div></section>
+{% endblock %}

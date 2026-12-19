@@ -11,6 +11,8 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from src.repositories.student_profile_repository import StudentProfileRepository
 from src.controllers.cv_controller import CVController
+from src.repositories.application_repository import ApplicationRepository
+from src.repositories.opportunity_repository import OpportunityRepository
 
 
 class StudentProfileController:
@@ -20,7 +22,24 @@ class StudentProfileController:
         if not session.get("user_id"):
             return redirect(url_for("auth.login"))
 
-        return render_template("student/dashboard.html")
+        student_profile = StudentProfileRepository.get_by_user_id(session["user_id"])
+        if student_profile is None:
+            flash("Student profile not found.", "error")
+            return redirect(url_for("auth.login"))
+
+        applications = ApplicationRepository.get_applications_by_student_user_id(
+            session["user_id"]
+        )
+        opportunities = OpportunityRepository.get_open_opportunities()
+        return render_template(
+            "student/dashboard.html",
+            student_profile=student_profile,
+            applications=applications,
+            total_applications=len(applications),
+            open_opportunities=len(opportunities),
+            recent_applications=applications[:5],
+            cv=student_profile.cv
+        )
 
     @staticmethod
     def profile():

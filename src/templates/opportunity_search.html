@@ -13,7 +13,7 @@
     {% endfor %}
   {% endwith %}
 
-  <form method="get" action="{{ url_for('application.opportunity_search') }}">
+  <form method="get" action="{{ url_for('opportunity.search') }}">
     <input type="text" name="q" placeholder="Keyword" value="{{ request.args.get('q', '') }}">
     <select name="type">
       <option value="">All types</option>
@@ -34,7 +34,7 @@
     <div class="card">
       <h3>{{ o.title }}</h3>
       <p>{{ o.type }} · {{ o.location }} · Deadline: {{ o.deadline }}</p>
-      <a href="{{ url_for('application.opportunity_details', opportunity_id=o.opportunity_id) }}">View Details</a>
+      <a href="{{ url_for('opportunity.details', opportunity_id=o.opportunity_id) }}">View Details</a>
     </div>
   {% else %}
     <p>No opportunities match your search.</p>

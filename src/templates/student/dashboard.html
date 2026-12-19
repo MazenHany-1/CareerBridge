@@ -1,3 +1,23 @@
 {% extends "base.html" %}
-{% block title %}Student Dashboard{% endblock %}
-{% block content %}<h1>Student Dashboard</h1>{% endblock %}
+{% block title %}Student Dashboard | CareerBridge{% endblock %}
+{% block content %}
+<section class="page-shell dashboard-page">
+  <div class="page-heading">
+    <div><span class="eyebrow">STUDENT SPACE</span><h1>Welcome back, {{ student_profile.user.name }}</h1><p>Track your applications and discover your next opportunity.</p></div>
+    <a class="btn btn-primary" href="{{ url_for('opportunity.search') }}">Explore Opportunities</a>
+  </div>
+  <div class="stats-grid">
+    <article class="stat-card"><span class="stat-icon">📨</span><span class="stat-label">My Applications</span><strong>{{ total_applications }}</strong></article>
+    <article class="stat-card"><span class="stat-icon">💼</span><span class="stat-label">Open Opportunities</span><strong>{{ open_opportunities }}</strong></article>
+    <article class="stat-card"><span class="stat-icon">📄</span><span class="stat-label">CV Status</span><strong class="stat-word">{{ 'Uploaded' if cv else 'Missing' }}</strong></article>
+    <article class="stat-card"><span class="stat-icon">🎓</span><span class="stat-label">University</span><strong class="stat-word">{{ student_profile.university or 'Not set' }}</strong></article>
+  </div>
+  <div class="dashboard-columns">
+    <section class="panel"><div class="panel-heading"><div><h2>Recent Applications</h2><p>Your latest application activity.</p></div><a href="{{ url_for('application.my_applications') }}">View all →</a></div>
+      {% if recent_applications %}<div class="activity-list">{% for application in recent_applications %}<div class="activity-row"><div><strong>{{ application.opportunity.title }}</strong><small>{{ application.opportunity.company.company_name }} · {{ application.submitted_at.strftime('%d %b %Y') if application.submitted_at else '' }}</small></div><span class="status-pill">{{ application.status.value if application.status.value is defined else application.status }}</span></div>{% endfor %}</div>
+      {% else %}<div class="empty-state"><span>🗂️</span><h3>No applications yet</h3><p>When you apply to an opportunity, it will appear here.</p><a class="btn btn-primary" href="{{ url_for('opportunity.search') }}">Find opportunities</a></div>{% endif %}
+    </section>
+    <aside class="panel"><h2>Quick Actions</h2><div class="quick-links"><a href="{{ url_for('student.profile') }}"><span>👤</span><div><strong>My Profile</strong><small>Update your academic details</small></div><b>→</b></a><a href="{{ url_for('cv.manage_cv') }}"><span>📄</span><div><strong>Manage CV</strong><small>Upload or update your CV</small></div><b>→</b></a><a href="{{ url_for('message.messages') }}"><span>💬</span><div><strong>Messages</strong><small>Chat about your applications</small></div><b>→</b></a><a href="{{ url_for('notification.notifications') }}"><span>🔔</span><div><strong>Notifications</strong><small>See your latest updates</small></div><b>→</b></a></div></aside>
+  </div>
+</section>
+{% endblock %}

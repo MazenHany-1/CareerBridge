@@ -1,6 +1,6 @@
 
 from flask_wtf.csrf import CSRFProtect
-from flask import Flask, redirect, url_for, session
+from flask import Flask, redirect, url_for, session, render_template
 from sqlalchemy import text
 
 from src.config import Config
@@ -83,6 +83,55 @@ def create_app():
             "unread_notifications_count": unread_count
         }
 
+    # Friendly application-level error pages instead of raw Werkzeug pages.
+    @app.errorhandler(401)
+    def unauthorized(_error):
+        return render_template(
+            "errors/error.html",
+            code=401,
+            title="Sign in required",
+            message="Please sign in with an account that has permission to access this page."
+        ), 401
+
+    @app.errorhandler(400)
+    def bad_request(error):
+        description = getattr(error, "description", "The submitted request is invalid.")
+        return render_template(
+            "errors/error.html",
+            code=400,
+            title="Request could not be completed",
+            message=description
+        ), 400
+
+    @app.errorhandler(403)
+    def forbidden(_error):
+        return render_template(
+            "errors/error.html",
+            code=403,
+            title="Access denied",
+            message="Your account does not have permission to perform this action."
+        ), 403
+
+    @app.errorhandler(404)
+    def not_found(_error):
+        return render_template(
+            "errors/error.html",
+            code=404,
+            title="Page not found",
+            message="The page may have moved, or the link may be incorrect."
+        ), 404
+
+    @app.errorhandler(500)
+    def server_error(_error):
+        db.session.rollback()
+        app.logger.error("Unhandled application error: %s", _error, exc_info=True)
+        return render_template(
+            "errors/error.html",
+            code=500,
+            title="Something went wrong",
+            message="An unexpected error occurred. Please try again."
+        ), 500
+
     # Home Route
     @app.route("/")
     def home():
@@ -122,8 +171,9 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    app.run(
-        host="127.0.0.1",
-        port=5000,
-        debug=False
-    )
+   app.run(
+    host="0.0.0.0",
+    port=5000,
+    debug=False
+)
+

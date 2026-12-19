@@ -11,6 +11,8 @@ from flask import (
 )
 
 from src.repositories.employer_profile_repository import EmployerProfileRepository
+from src.repositories.opportunity_repository import OpportunityRepository
+from src.repositories.application_repository import ApplicationRepository
 from src.models.enums import UserRole
 from src.utils.auth_helpers import get_current_user
 from src.utils.file_helpers import save_uploaded_image
@@ -36,9 +38,24 @@ class EmployerProfileController:
             flash("Company profile not found.", "error")
             return redirect(url_for("auth.login"))
 
+        opportunities = OpportunityRepository.get_opportunities_by_company(
+            employer_profile.company_id
+        )
+        applications = ApplicationRepository.get_applications_by_company(
+            employer_profile.company_id
+        )
         return render_template(
             "employer/dashboard.html",
-            employer_profile=employer_profile
+            employer_profile=employer_profile,
+            opportunities=opportunities,
+            applications=applications,
+            total_opportunities=len(opportunities),
+            total_applications=len(applications),
+            pending_applications=sum(
+                1 for item in applications
+                if getattr(item.status, "value", str(item.status)) in ("SUBMITTED", "UNDER_REVIEW")
+            ),
+            recent_applications=applications[:5]
         )
 
     @staticmethod

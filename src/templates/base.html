@@ -1,27 +1,30 @@
 
 <!doctype html>
 <html lang="en">
-
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <title>{% block title %}CareerBridge{% endblock %}</title>
 
-    <link
-        rel="stylesheet"
-        href="{{ url_for('static', filename='css/style.css') }}"
-    >
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
 
     {% block extra_head %}{% endblock %}
 </head>
 
 <body>
 
-    <header class="main-header">
+<header class="main-header">
+    <div class="header-inner">
 
         <a href="{{ url_for('home') }}" class="logo">
-            CareerBridge
+            <span class="logo-mark">C</span>
+            <span>Career<span class="logo-highlight">Bridge</span></span>
         </a>
 
         {% if session.get("user_id") %}
@@ -30,29 +33,17 @@
 
                 {% if session.get("role") == "STUDENT" %}
 
-                    <a href="{{ url_for('student.dashboard') }}">
-                        Dashboard
-                    </a>
+                    <a href="{{ url_for('student.dashboard') }}">Dashboard</a>
+                    <a href="{{ url_for('student.profile') }}">My Profile</a>
+                    <a href="{{ url_for('opportunity.search') }}">Find Opportunities</a>
+                    <a href="{{ url_for('application.my_applications') }}">My Applications</a>
+                    <a href="{{ url_for('message.messages') }}">Messages</a>
 
-                    <a href="{{ url_for('opportunity.search') }}">
-                        Find Opportunities
-                    </a>
-
-                    <a href="{{ url_for('application.my_applications') }}">
-                        My Applications
-                    </a>
-
-                    <a href="{{ url_for('message.messages') }}">
-                        Messages
-                    </a>
-
-                    <a
-                        href="{{ url_for('notification.notifications') }}"
-                        class="notification-nav-link"
-                        aria-label="Notifications"
-                    >
-                        <span class="notification-bell" aria-hidden="true">&#128276;</span>
-
+                    <a href="{{ url_for('notification.notifications') }}"
+                       class="notification-nav-link"
+                       aria-label="Notifications">
+                        <span class="notification-bell" aria-hidden="true">♧</span>
+                        <span>Notifications</span>
                         {% if unread_notifications_count|default(0) > 0 %}
                             <span class="notification-badge">
                                 {{ unread_notifications_count|default(0) }}
@@ -62,29 +53,17 @@
 
                 {% elif session.get("role") == "EMPLOYER" %}
 
-                    <a href="{{ url_for('employer.dashboard') }}">
-                        Dashboard
-                    </a>
+                    <a href="{{ url_for('employer.dashboard') }}">Dashboard</a>
+                    <a href="{{ url_for('employer.profile') }}">Company Profile</a>
+                    <a href="{{ url_for('opportunity.manage') }}">Manage Opportunities</a>
+                    <a href="{{ url_for('employer.applicants') }}">Applicants</a>
+                    <a href="{{ url_for('message.messages') }}">Messages</a>
 
-                    <a href="{{ url_for('opportunity.manage') }}">
-                        Manage Opportunities
-                    </a>
-
-                    <a href="{{ url_for('employer.applicants') }}">
-                        Applicants
-                    </a>
-
-                    <a href="{{ url_for('message.messages') }}">
-                        Messages
-                    </a>
-
-                    <a
-                        href="{{ url_for('notification.notifications') }}"
-                        class="notification-nav-link"
-                        aria-label="Notifications"
-                    >
-                        <span class="notification-bell" aria-hidden="true">&#128276;</span>
-
+                    <a href="{{ url_for('notification.notifications') }}"
+                       class="notification-nav-link"
+                       aria-label="Notifications">
+                        <span class="notification-bell" aria-hidden="true">♧</span>
+                        <span>Notifications</span>
                         {% if unread_notifications_count|default(0) > 0 %}
                             <span class="notification-badge">
                                 {{ unread_notifications_count|default(0) }}
@@ -94,88 +73,65 @@
 
                 {% elif session.get("role") == "ADMIN" %}
 
-                    <a href="{{ url_for('admin.dashboard') }}">
-                        Dashboard
-                    </a>
+                    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+                    <a href="{{ url_for('admin.employers') }}">Employer Approval</a>
+                    <a href="{{ url_for('admin.management') }}">Management</a>
+                    <a href="{{ url_for('admin.notifications') }}">Notifications</a>
 
                 {% endif %}
 
             </nav>
 
             <div class="header-actions">
-
                 <span class="user-role">
                     {{ session.get("role", "") }}
                 </span>
 
-                <form
-                    method="POST"
-                    action="{{ url_for('auth.logout') }}"
-                >
-
-                    <input
-                        type="hidden"
-                        name="csrf_token"
-                        value="{{ csrf_token() }}"
-                    >
-
-                    <button type="submit">
-                        Logout
-                    </button>
-
+                <form method="POST" action="{{ url_for('auth.logout') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-logout">Logout</button>
                 </form>
-
             </div>
 
         {% else %}
 
-            <nav class="main-nav" aria-label="Main navigation">
-
-                <a href="{{ url_for('auth.login') }}">
-                    Login
-                </a>
-
-                <a href="{{ url_for('auth.register') }}">
-                    Register
-                </a>
-
+            <nav class="main-nav guest-nav" aria-label="Main navigation">
+                <a href="{{ url_for('auth.login') }}">Login</a>
+                <a href="{{ url_for('auth.register') }}" class="nav-register">Get Started</a>
             </nav>
 
         {% endif %}
 
-    </header>
+    </div>
+</header>
 
-    <main>
+<main class="site-main">
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="alert {{ category }}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
 
-            {% if messages %}
+    {% block content %}{% endblock %}
 
-                <div class="flash-messages">
+</main>
 
-                    {% for category, message in messages %}
+<footer class="site-footer">
+    <div class="footer-inner">
+        <a href="{{ url_for('home') }}" class="footer-brand">CareerBridge</a>
+        <p>Connecting talent with opportunity.</p>
+        <span>© {{ 2026 }} CareerBridge. All rights reserved.</span>
+    </div>
+</footer>
 
-                        <div
-                            class="alert {{ category }}"
-                            role="alert"
-                        >
-                            {{ message }}
-                        </div>
-
-                    {% endfor %}
-
-                </div>
-
-            {% endif %}
-
-        {% endwith %}
-
-        {% block content %}{% endblock %}
-
-    </main>
-
-    {% block extra_scripts %}{% endblock %}
+{% block extra_scripts %}{% endblock %}
 
 </body>
-
 </html>

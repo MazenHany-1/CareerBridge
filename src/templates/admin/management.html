@@ -1,169 +1,819 @@
 
 {% extends "base.html" %}
-{% block title %}Admin Management{% endblock %}
+
+{% block title %}Admin Management | CareerBridge{% endblock %}
+
 {% block content %}
 
-<h1>Admin Management</h1>
+<style>
+    .management-page {
+        max-width: 1250px;
+        margin: auto;
+        padding: 30px 20px 50px;
+    }
 
-<hr>
+    .page-header {
+        margin-bottom: 28px;
+    }
 
-<!-- Students Management -->
-<h2>Students Management</h2>
+    .page-header h1 {
+        color: #172554;
+        font-size: 30px;
+        margin-bottom: 8px;
+    }
 
-{% if students %}
+    .page-header p {
+        color: #64748b;
+        margin: 0;
+    }
 
-    {% for student in students %}
+    .management-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 8px;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        margin-bottom: 25px;
+    }
 
-        <div>
-            <h3>{{ student.name }}</h3>
+    .tab-button {
+        border: 0;
+        background: transparent;
+        color: #64748b;
+        padding: 12px 18px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 14px;
+    }
 
-            <p>
-                <strong>Email:</strong>
-                {{ student.email }}
-            </p>
+    .tab-button.active {
+        background: #2563eb;
+        color: white;
+    }
 
-            <p>
-                <strong>Status:</strong>
-                {{ student.account_status.value }}
-            </p>
+    .management-section {
+        display: none;
+    }
 
-            <p>
-                <strong>University:</strong>
-                {{ student.student_profile.university if student.student_profile else "N/A" }}
-            </p>
+    .management-section.active {
+        display: block;
+    }
+
+    .section-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+
+    .section-header h2 {
+        color: #172554;
+        font-size: 22px;
+        margin: 0;
+    }
+
+    .section-count {
+        display: inline-block;
+        background: #eff6ff;
+        color: #2563eb;
+        padding: 5px 11px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+        margin-left: 7px;
+    }
+
+    .search-box {
+        width: 280px;
+        max-width: 100%;
+        padding: 11px 14px;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
+        outline: none;
+        font-size: 13px;
+    }
+
+    .search-box:focus,
+    .form-control:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, .1);
+    }
+
+    .table-container {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 13px;
+        overflow-x: auto;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, .04);
+    }
+
+    .management-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 750px;
+    }
+
+    .management-table th {
+        background: #f8fafc;
+        color: #64748b;
+        font-size: 12px;
+        font-weight: 750;
+        text-align: left;
+        padding: 16px;
+        white-space: nowrap;
+    }
+
+    .management-table td {
+        padding: 16px;
+        border-top: 1px solid #e2e8f0;
+        color: #334155;
+        font-size: 13px;
+        vertical-align: middle;
+    }
+
+    .management-table tbody tr:hover {
+        background: #f8fafc;
+    }
+
+    .user-name {
+        color: #172554;
+        font-weight: 750;
+        margin-bottom: 4px;
+    }
+
+    .user-email {
+        color: #64748b;
+        font-size: 12px;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 6px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+
+    .status-active {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .status-suspended {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .action-buttons {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 7px;
+    }
+
+    .btn-small {
+        display: inline-block;
+        padding: 8px 12px;
+        border: 0;
+        border-radius: 7px;
+        font-size: 11px;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .btn-edit {
+        background: #dbeafe;
+        color: #1d4ed8;
+    }
+
+    .btn-edit:hover {
+        background: #bfdbfe;
+    }
+
+    .btn-suspend {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .btn-suspend:hover {
+        background: #fecaca;
+    }
+
+    .btn-activate {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    .btn-activate:hover {
+        background: #bbf7d0;
+    }
+
+    .btn-delete {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .btn-primary {
+        background: #2563eb;
+        color: white;
+        border: 0;
+        border-radius: 8px;
+        padding: 11px 17px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .btn-primary:hover {
+        background: #1d4ed8;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 45px 20px;
+        color: #64748b;
+    }
+
+    .empty-state .empty-icon {
+        font-size: 35px;
+        margin-bottom: 10px;
+    }
+
+    .form-card {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 13px;
+        padding: 22px;
+        margin-bottom: 22px;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, .04);
+    }
+
+    .form-card h3 {
+        color: #172554;
+        font-size: 17px;
+        margin: 0 0 17px;
+    }
+
+    .form-row {
+        display: flex;
+        align-items: end;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .form-group {
+        flex: 1;
+        min-width: 200px;
+    }
+
+    .form-group label {
+        display: block;
+        color: #475569;
+        font-size: 12px;
+        font-weight: 700;
+        margin-bottom: 8px;
+    }
+
+    .form-control {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 11px 13px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        outline: none;
+        font-size: 13px;
+    }
+
+    .description-cell {
+        max-width: 260px;
+        color: #64748b;
+        line-height: 1.6;
+    }
+
+    @media(max-width: 650px) {
+        .management-page {
+            padding: 20px 12px 40px;
+        }
+
+        .page-header h1 {
+            font-size: 25px;
+        }
+
+        .management-tabs {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .tab-button {
+            padding: 11px 8px;
+        }
+
+        .search-box {
+            width: 100%;
+        }
+
+        .section-header {
+            align-items: stretch;
+        }
+    }
+</style>
+
+<div class="management-page">
+
+    <div class="page-header">
+        <h1>Admin Management</h1>
+        <p>Manage users, employers, categories and platform skills.</p>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="management-tabs">
+
+        <button type="button" class="tab-button active"
+                onclick="showSection('students', this)">
+            🎓 Students
+        </button>
+
+        <button type="button" class="tab-button"
+                onclick="showSection('employers', this)">
+            🏢 Employers
+        </button>
+
+        <button type="button" class="tab-button"
+                onclick="showSection('categories', this)">
+            📂 Categories
+        </button>
+
+        <button type="button" class="tab-button"
+                onclick="showSection('skills', this)">
+            ⭐ Skills
+        </button>
+
+    </div>
+
+
+    <!-- STUDENTS -->
+    <section id="students" class="management-section active">
+
+        <div class="section-header">
+            <h2>
+                Students
+                <span class="section-count">{{ students|length }}</span>
+            </h2>
+
+            <input type="text"
+                   class="search-box"
+                   placeholder="Search students..."
+                   oninput="filterTable(this, 'students-table')">
+        </div>
+
+        <div class="table-container">
+            <table class="management-table" id="students-table">
+
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>University</th>
+                        <th>Major</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for student in students %}
+                    <tr>
+
+                        <td>
+                            <div class="user-name">{{ student.name }}</div>
+                            <div class="user-email">{{ student.email }}</div>
+                        </td>
+
+                        <td>
+                            {{ student.student_profile.university
+                               if student.student_profile
+                               and student.student_profile.university
+                               else 'Not specified' }}
+                        </td>
+
+                        <td>
+                            {{ student.student_profile.major
+                               if student.student_profile
+                               and student.student_profile.major
+                               else 'Not specified' }}
+                        </td>
+
+                        <td>
+                            {% if student.account_status.value == 'ACTIVE' %}
+                                <span class="status-badge status-active">ACTIVE</span>
+                            {% else %}
+                                <span class="status-badge status-suspended">SUSPENDED</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <div class="action-buttons">
+
+                                <a href="{{ url_for('admin.edit_student', user_id=student.user_id) }}"
+                                   class="btn-small btn-edit">
+                                    Edit
+                                </a>
+
+                                <form method="POST"
+                                      action="{{ url_for('admin.toggle_user_status', user_id=student.user_id) }}"
+                                      onsubmit="return confirm('Are you sure you want to change this account status?')">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                    <button type="submit"
+                                            class="btn-small {% if student.account_status.value == 'ACTIVE' %}btn-suspend{% else %}btn-activate{% endif %}">
+                                        {% if student.account_status.value == 'ACTIVE' %}
+                                            Suspend
+                                        {% else %}
+                                            Activate
+                                        {% endif %}
+                                    </button>
+
+                                </form>
+
+                            </div>
+                        </td>
+
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="empty-state">
+                                <div class="empty-icon">🎓</div>
+                                No students found.
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                </tbody>
+            </table>
+        </div>
+
+    </section>
+
+
+    <!-- EMPLOYERS -->
+    <section id="employers" class="management-section">
+
+        <div class="section-header">
+            <h2>
+                Employers
+                <span class="section-count">{{ employers|length }}</span>
+            </h2>
+
+            <input type="text"
+                   class="search-box"
+                   placeholder="Search employers..."
+                   oninput="filterTable(this, 'employers-table')">
+        </div>
+
+        <div class="table-container">
+            <table class="management-table" id="employers-table">
+
+                <thead>
+                    <tr>
+                        <th>Employer</th>
+                        <th>Company</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for employer in employers %}
+                    <tr>
+
+                        <td>
+                            <div class="user-name">{{ employer.name }}</div>
+                            <div class="user-email">{{ employer.email }}</div>
+                        </td>
+
+                        <td>
+                            {{ employer.employer_profile.company_name
+                               if employer.employer_profile
+                               and employer.employer_profile.company_name
+                               else 'Not specified' }}
+                        </td>
+
+                        <td>
+                            {% if employer.account_status.value == 'ACTIVE' %}
+                                <span class="status-badge status-active">ACTIVE</span>
+                            {% else %}
+                                <span class="status-badge status-suspended">SUSPENDED</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <div class="action-buttons">
+
+                                <a href="{{ url_for('admin.edit_employer', user_id=employer.user_id) }}"
+                                   class="btn-small btn-edit">
+                                    Edit
+                                </a>
+
+                                <form method="POST"
+                                      action="{{ url_for('admin.toggle_user_status', user_id=employer.user_id) }}"
+                                      onsubmit="return confirm('Are you sure you want to change this account status?')">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                    <button type="submit"
+                                            class="btn-small {% if employer.account_status.value == 'ACTIVE' %}btn-suspend{% else %}btn-activate{% endif %}">
+                                        {% if employer.account_status.value == 'ACTIVE' %}
+                                            Suspend
+                                        {% else %}
+                                            Activate
+                                        {% endif %}
+                                    </button>
+
+                                </form>
+
+                            </div>
+                        </td>
+
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4">
+                            <div class="empty-state">
+                                <div class="empty-icon">🏢</div>
+                                No employers found.
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                </tbody>
+            </table>
+        </div>
+
+    </section>
+
+
+    <!-- CATEGORIES -->
+    <section id="categories" class="management-section">
+
+        <div class="section-header">
+            <h2>
+                Categories
+                <span class="section-count">{{ categories|length }}</span>
+            </h2>
+
+            <input type="text"
+                   class="search-box"
+                   placeholder="Search categories..."
+                   oninput="filterTable(this, 'categories-table')">
+        </div>
+
+        <div class="form-card">
+
+            <h3>➕ Add New Category</h3>
 
             <form method="POST"
-                  action="{{ url_for('admin.toggle_user_status', user_id=student.user_id) }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  action="{{ url_for('admin.add_category') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-                {% if student.account_status.value == "ACTIVE" %}
+                <div class="form-row">
 
-                    <button type="submit"
-                            onclick="return confirm('Are you sure you want to suspend this student account?')">
-                        Suspend Account
+                    <div class="form-group">
+                        <label>Category Name</label>
+                        <input type="text"
+                               name="category_name"
+                               class="form-control"
+                               placeholder="e.g. Software Development"
+                               required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Description</label>
+                        <input type="text"
+                               name="description"
+                               class="form-control"
+                               placeholder="Category description">
+                    </div>
+
+                    <button type="submit" class="btn-primary">
+                        Add Category
                     </button>
 
-                {% else %}
-
-                    <button type="submit"
-                            onclick="return confirm('Are you sure you want to activate this student account?')">
-                        Activate Account
-                    </button>
-
-                {% endif %}
+                </div>
 
             </form>
 
-            <hr>
         </div>
 
-    {% endfor %}
+        <div class="table-container">
 
-{% else %}
+            <table class="management-table" id="categories-table">
 
-    <p>No students found.</p>
+                <thead>
+                    <tr>
+                        <th>Category Name</th>
+                        <th>Description</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
 
-{% endif %}
+                <tbody>
+
+                    {% for category in categories %}
+                    <tr>
+
+                        <td>
+                            <div class="user-name">{{ category.category_name }}</div>
+                        </td>
+
+                        <td>
+                            <div class="description-cell">
+                                {{ category.description or 'No description' }}
+                            </div>
+                        </td>
+
+                        <td>
+                            <div class="action-buttons">
+
+                                <a href="{{ url_for('admin.edit_category', category_id=category.category_id) }}"
+                                   class="btn-small btn-edit">
+                                    Edit
+                                </a>
+
+                                <form method="POST"
+                                      action="{{ url_for('admin.delete_category', category_id=category.category_id) }}"
+                                      onsubmit="return confirm('Delete this category?')">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                    <button type="submit" class="btn-small btn-delete">
+                                        Delete
+                                    </button>
+
+                                </form>
+
+                            </div>
+                        </td>
+
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3">
+                            <div class="empty-state">
+                                No categories found.
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                </tbody>
+            </table>
+
+        </div>
+
+    </section>
 
 
-<!-- Employers Management -->
+    <!-- SKILLS -->
+    <section id="skills" class="management-section">
 
-<hr>
+        <div class="section-header">
+            <h2>
+                Skills
+                <span class="section-count">{{ skills|length }}</span>
+            </h2>
 
-<h2>Employers Management</h2>
+            <input type="text"
+                   class="search-box"
+                   placeholder="Search skills..."
+                   oninput="filterTable(this, 'skills-table')">
+        </div>
 
-{% if employers %}
+        <div class="form-card">
 
-    {% for employer in employers %}
-
-        <div>
-            <h3>{{ employer.name }}</h3>
-
-            <p>
-                <strong>Email:</strong>
-                {{ employer.email }}
-            </p>
-
-            <p>
-                <strong>Status:</strong>
-                {{ employer.account_status.value }}
-            </p>
-
-            <p>
-                <strong>Company:</strong>
-                {{ employer.employer_profile.company_name if employer.employer_profile else "N/A" }}
-            </p>
+            <h3>➕ Add New Skill</h3>
 
             <form method="POST"
-                  action="{{ url_for('admin.toggle_user_status', user_id=employer.user_id) }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  action="{{ url_for('admin.add_skill') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-                {% if employer.account_status.value == "ACTIVE" %}
+                <div class="form-row">
 
-                    <button type="submit"
-                            onclick="return confirm('Are you sure you want to suspend this employer account?')">
-                        Suspend Account
+                    <div class="form-group">
+                        <label>Skill Name</label>
+                        <input type="text"
+                               name="skill_name"
+                               class="form-control"
+                               placeholder="e.g. Python"
+                               required>
+                    </div>
+
+                    <button type="submit" class="btn-primary">
+                        Add Skill
                     </button>
 
-                {% else %}
-
-                    <button type="submit"
-                            onclick="return confirm('Are you sure you want to activate this employer account?')">
-                        Activate Account
-                    </button>
-
-                {% endif %}
+                </div>
 
             </form>
 
-            <hr>
         </div>
 
-    {% endfor %}
+        <div class="table-container">
 
-{% else %}
+            <table class="management-table" id="skills-table">
 
-    <p>No employers found.</p>
+                <thead>
+                    <tr>
+                        <th>Skill Name</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
 
-{% endif %}
+                <tbody>
+
+                    {% for skill in skills %}
+                    <tr>
+
+                        <td>
+                            <div class="user-name">{{ skill.skill_name }}</div>
+                        </td>
+
+                        <td>
+                            <div class="action-buttons">
+
+                                <a href="{{ url_for('admin.edit_skill', skill_id=skill.skill_id) }}"
+                                   class="btn-small btn-edit">
+                                    Edit
+                                </a>
+
+                                <form method="POST"
+                                      action="{{ url_for('admin.delete_skill', skill_id=skill.skill_id) }}"
+                                      onsubmit="return confirm('Delete this skill?')">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                    <button type="submit" class="btn-small btn-delete">
+                                        Delete
+                                    </button>
+
+                                </form>
+
+                            </div>
+                        </td>
+
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="2">
+                            <div class="empty-state">
+                                No skills found.
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                </tbody>
+            </table>
+
+        </div>
+
+    </section>
+
+</div>
 
 
-<!-- Categories Management -->
+<script>
+    function showSection(sectionId, button) {
+        document.querySelectorAll('.management-section')
+            .forEach(section => section.classList.remove('active'));
 
-<hr>
+        document.querySelectorAll('.tab-button')
+            .forEach(tab => tab.classList.remove('active'));
 
-<h2>Categories Management</h2>
+        document.getElementById(sectionId).classList.add('active');
+        button.classList.add('active');
+    }
 
-{% for category in categories %}
+    function filterTable(input, tableId) {
+        const filter = input.value.toLowerCase();
+        const table = document.getElementById(tableId);
+        const rows = table.querySelectorAll('tbody tr');
 
-    <p>
-        {{ category.category_name }}
-        -
-        {{ category.description or "No description" }}
-    </p>
-
-{% else %}
-
-    <p>No categories found.</p>
-
-{% endfor %}
-
-
-<!-- Skills Management -->
-
-<hr>
-
-<h2>Skills Management</h2>
-
-{% for skill in skills %}
-
-    <p>{{ skill.skill_name }}</p>
-
-{% else %}
-
-    <p>No skills found.</p>
-
-{% endfor %}
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            row.style.display = text.includes(filter) ? '' : 'none';
+        });
+    }
+</script>
 
 {% endblock %}
+
 
