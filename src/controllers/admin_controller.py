@@ -172,11 +172,11 @@ class AdminController:
     # ==================================
     # SUSPEND / ACTIVATE USER ACCOUNTS
     # ==================================
-
     @staticmethod
     def toggle_user_status(user_id):
 
         user = AdminRepository.get_user_by_id(user_id)
+
         if user is None:
             abort(404)
 
@@ -185,7 +185,7 @@ class AdminController:
         UserRole.EMPLOYER
     ]:
             flash("Invalid user type.", "danger")
-        return redirect(url_for("admin.management"))
+            return redirect(url_for("admin.management"))
 
         if user.account_status == AccountStatus.ACTIVE:
             new_status = AccountStatus.SUSPENDED
