@@ -1,0 +1,56 @@
+
+{% extends "base.html" %}
+
+{% block title %}Employer Notifications | CareerBridge{% endblock %}
+
+{% block content %}
+
+<section class="page-container">
+
+    <h1>Notifications</h1>
+
+    <p>View company announcements and important updates.</p>
+
+    {% if notifications %}
+
+        <div class="notifications-list">
+
+            {% for notification in notifications %}
+
+                <div class="notification-card">
+
+                    <h3>
+                        {% if notification.notification_type %}
+                            {{ notification.notification_type.value }}
+                        {% else %}
+                            Notification
+                        {% endif %}
+                    </h3>
+
+                    <p>{{ notification.message }}</p>
+
+                    <small>
+                        {{ notification.created_at.strftime('%Y-%m-%d %H:%M') }}
+                    </small>
+
+                    {% if notification.read_at %}
+                        <span>Read</span>
+                    {% else %}
+                        <span>Unread</span>
+                    {% endif %}
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <p>You don't have any notifications yet.</p>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

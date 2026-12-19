@@ -1,0 +1,73 @@
+
+{% extends "base.html" %}
+
+{% block title %}Edit {{ item_type|title }} | CareerBridge{% endblock %}
+
+{% block content %}
+
+<div style="max-width:650px; margin:40px auto; padding:20px;">
+
+    <h1>Edit {{ item_type|title }}</h1>
+
+    {% if item_type == "category" %}
+
+        <form method="POST">
+
+            <div style="margin-bottom:15px;">
+                <label for="category_name">Category Name</label>
+
+                <input
+                    type="text"
+                    id="category_name"
+                    name="category_name"
+                    value="{{ item.category_name }}"
+                    required
+                    style="display:block; width:100%; padding:10px;"
+                >
+            </div>
+
+            <div style="margin-bottom:15px;">
+                <label for="description">Description</label>
+
+                <textarea
+                    id="description"
+                    name="description"
+                    rows="5"
+                    style="display:block; width:100%; padding:10px;"
+                >{{ item.description or '' }}</textarea>
+            </div>
+
+            <button type="submit">Save Changes</button>
+
+        </form>
+
+    {% else %}
+
+        <form method="POST">
+
+            <div style="margin-bottom:15px;">
+                <label for="skill_name">Skill Name</label>
+
+                <input
+                    type="text"
+                    id="skill_name"
+                    name="skill_name"
+                    value="{{ item.skill_name }}"
+                    required
+                    style="display:block; width:100%; padding:10px;"
+                >
+            </div>
+
+            <button type="submit">Save Changes</button>
+
+        </form>
+
+    {% endif %}
+
+    <br>
+
+    <a href="{{ url_for('admin.management') }}">Cancel</a>
+
+</div>
+
+{% endblock %}

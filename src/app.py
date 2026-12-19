@@ -1,4 +1,5 @@
-from flask import Flask
+
+from flask import Flask, redirect, url_for
 from sqlalchemy import text
 
 from src.config import Config
@@ -38,7 +39,7 @@ def create_app():
 
     @app.route("/")
     def home():
-        return "CareerBridge is running!"
+        return redirect(url_for("auth.login"))
 
     @app.route("/db-check")
     def db_check():

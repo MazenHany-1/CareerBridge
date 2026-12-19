@@ -1,3 +1,131 @@
+
 {% extends "base.html" %}
-{% block title %}Find Opportunities{% endblock %}
-{% block content %}<h1>Find Opportunities</h1>{% endblock %}
+
+{% block title %}Explore Opportunities{% endblock %}
+
+{% block content %}
+
+<h1>Explore Opportunities</h1>
+<p>Find available jobs and internships that match your interests.</p>
+
+<form method="GET" action="{{ url_for('student.opportunities') }}" id="searchForm">
+
+    <div>
+        <label for="search">Search:</label>
+        <input
+            type="text"
+            id="search"
+            name="search"
+            placeholder="Search by title, description or location"
+            value="{{ search_text }}"
+        >
+    </div>
+
+    <div>
+        <label for="category_id">Category:</label>
+        <select name="category_id" id="category_id">
+            <option value="">All Categories</option>
+
+            {% for category in categories %}
+                <option
+                    value="{{ category.category_id }}"
+                    {% if selected_category|string == category.category_id|string %}selected{% endif %}
+                >
+                    {{ category.category_name }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div>
+        <label for="type">Type:</label>
+        <select name="type" id="type">
+            <option value="">All Types</option>
+
+            <option value="JOB" {% if selected_type == "JOB" %}selected{% endif %}>
+                Job
+            </option>
+
+            <option value="INTERNSHIP" {% if selected_type == "INTERNSHIP" %}selected{% endif %}>
+                Internship
+            </option>
+        </select>
+    </div>
+
+    <button type="submit">Search</button>
+
+    <a href="{{ url_for('student.opportunities') }}">Clear Filters</a>
+
+</form>
+
+<hr>
+
+<h2>Available Opportunities</h2>
+
+{% if opportunities %}
+
+    {% for opportunity in opportunities %}
+
+        <div class="opportunity-card">
+
+            <h3>{{ opportunity.title }}</h3>
+
+            <p>
+                <strong>Company:</strong>
+                {{ opportunity.company.company_name }}
+            </p>
+
+            <p>
+                <strong>Category:</strong>
+                {{ opportunity.category.category_name }}
+            </p>
+
+            <p>
+                <strong>Type:</strong>
+                {{ opportunity.type.value if opportunity.type else "Not specified" }}
+            </p>
+
+            <p>
+                <strong>Location:</strong>
+                {{ opportunity.location or "Not specified" }}
+            </p>
+
+            <p>
+                <strong>Deadline:</strong>
+                {{ opportunity.deadline or "Not specified" }}
+            </p>
+
+            <a href="{{ url_for('student.opportunity_details', opportunity_id=opportunity.opportunity_id) }}">
+                View Details
+            </a>
+
+        </div>
+
+        <hr>
+
+    {% endfor %}
+
+{% else %}
+
+    <p>No opportunities are currently available.</p>
+
+{% endif %}
+
+<script>
+    const searchForm = document.getElementById("searchForm");
+    const searchInput = document.getElementById("search");
+
+    let searchTimer;
+
+    searchInput.addEventListener("input", function () {
+
+        clearTimeout(searchTimer);
+
+        searchTimer = setTimeout(function () {
+            searchForm.submit();
+        }, 400);
+
+    });
+</script>
+
+{% endblock %}

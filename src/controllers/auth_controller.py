@@ -2,6 +2,7 @@
 from flask import render_template, request, redirect, url_for, flash, session
 from werkzeug.security import generate_password_hash, check_password_hash
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy import func
 
 from src.extensions import db
 from src.models.user import User
@@ -39,8 +40,26 @@ class AuthController:
                 user_id=user.user_id
             ).first()
 
-            if not employer or employer.verification_status != VerificationStatus.APPROVED:
-                flash("Your company account is awaiting approval.", "error")
+            if not employer:
+                flash("Company profile not found. Please contact support.", "error")
+                return render_template("auth/login.html")
+
+            if employer.verification_status == VerificationStatus.REJECTED:
+                flash(
+                    "Your company registration was rejected. Please contact the administrator.",
+                    "error"
+                )
+                return render_template("auth/login.html")
+
+            if employer.verification_status == VerificationStatus.PENDING:
+                flash(
+                    "Your company account is awaiting approval.",
+                    "error"
+                )
+                return render_template("auth/login.html")
+
+            if employer.verification_status != VerificationStatus.APPROVED:
+                flash("Unable to verify your company account.", "error")
                 return render_template("auth/login.html")
 
         session.clear()
@@ -51,8 +70,10 @@ class AuthController:
 
         if user.role == UserRole.STUDENT:
             return redirect(url_for("student.dashboard"))
+
         elif user.role == UserRole.EMPLOYER:
             return redirect(url_for("employer.dashboard"))
+
         elif user.role == UserRole.ADMIN:
             return redirect(url_for("admin.dashboard"))
 
@@ -88,11 +109,27 @@ class AuthController:
             flash("Company name is required.", "error")
             return render_template("auth/register.html")
 
+        # Check duplicate email
         existing_user = User.query.filter_by(email=email).first()
 
         if existing_user:
             flash("This email is already registered.", "error")
             return render_template("auth/register.html")
+
+        # Check duplicate company name (case-insensitive)
+        if role == "EMPLOYER":
+            existing_company = EmployerProfile.query.filter(
+                func.lower(func.trim(EmployerProfile.company_name))
+                == company_name.lower()
+            ).first()
+
+            if existing_company:
+                flash(
+                    "A company with this name is already registered. "
+                    "Please contact the administrator if the previous registration was rejected.",
+                    "error"
+                )
+                return render_template("auth/register.html")
 
         new_user = User(
             name=name,
@@ -107,7 +144,9 @@ class AuthController:
             db.session.flush()
 
             if role == "STUDENT":
-                profile = StudentProfile(user_id=new_user.user_id)
+                profile = StudentProfile(
+                    user_id=new_user.user_id
+                )
             else:
                 profile = EmployerProfile(
                     user_id=new_user.user_id,
@@ -118,12 +157,20 @@ class AuthController:
             db.session.add(profile)
             db.session.commit()
 
-            flash("Registration successful! You can now log in.", "success")
+            flash(
+                "Registration successful! You can now log in.",
+                "success"
+            )
             return redirect(url_for("auth.login"))
 
         except IntegrityError:
             db.session.rollback()
             flash("This email is already registered.", "error")
+            return render_template("auth/register.html")
+
+        except Exception:
+            db.session.rollback()
+            flash("Registration failed. Please try again.", "error")
             return render_template("auth/register.html")
 
     @staticmethod

@@ -9,7 +9,7 @@
 
 <hr>
 
-<!-- Students Management -->
+<!-- ================= STUDENTS ================= -->
 
 <h2>Students Management</h2>
 
@@ -20,10 +20,7 @@
         <div>
             <h3>{{ student.name }}</h3>
 
-            <p>
-                <strong>Email:</strong>
-                {{ student.email }}
-            </p>
+            <p><strong>Email:</strong> {{ student.email }}</p>
 
             <p>
                 <strong>Status:</strong>
@@ -35,23 +32,23 @@
                 {{ student.student_profile.university if student.student_profile else "N/A" }}
             </p>
 
+            <a href="{{ url_for('admin.edit_student', user_id=student.user_id) }}">
+                Edit Student
+            </a>
+
             <form method="POST"
                   action="{{ url_for('admin.toggle_user_status', user_id=student.user_id) }}">
 
                 {% if student.account_status.value == "ACTIVE" %}
-
                     <button type="submit"
-                            onclick="return confirm('Are you sure you want to suspend this student account?')">
+                            onclick="return confirm('Suspend this student account?')">
                         Suspend Account
                     </button>
-
                 {% else %}
-
                     <button type="submit"
-                            onclick="return confirm('Are you sure you want to activate this student account?')">
+                            onclick="return confirm('Activate this student account?')">
                         Activate Account
                     </button>
-
                 {% endif %}
 
             </form>
@@ -62,13 +59,11 @@
     {% endfor %}
 
 {% else %}
-
     <p>No students found.</p>
-
 {% endif %}
 
 
-<!-- Employers Management -->
+<!-- ================= EMPLOYERS ================= -->
 
 <hr>
 
@@ -81,10 +76,7 @@
         <div>
             <h3>{{ employer.name }}</h3>
 
-            <p>
-                <strong>Email:</strong>
-                {{ employer.email }}
-            </p>
+            <p><strong>Email:</strong> {{ employer.email }}</p>
 
             <p>
                 <strong>Status:</strong>
@@ -96,23 +88,48 @@
                 {{ employer.employer_profile.company_name if employer.employer_profile else "N/A" }}
             </p>
 
+            <p>
+                <strong>Website:</strong>
+                {{ employer.employer_profile.website if employer.employer_profile and employer.employer_profile.website else "N/A" }}
+            </p>
+
+            <p>
+                <strong>Verification:</strong>
+                {{ employer.employer_profile.verification_status.value if employer.employer_profile else "N/A" }}
+            </p>
+
+            {% if employer.employer_profile %}
+
+                <a href="{{ url_for('admin.edit_employer', user_id=employer.user_id) }}">
+                    Edit Employer
+                </a>
+
+                <form method="POST"
+                      action="{{ url_for('admin.delete_employer', user_id=employer.user_id) }}"
+                      style="display: inline;"
+                      onsubmit="return confirm('Are you sure you want to delete this employer? This action cannot be undone.');">
+
+                    <button type="submit">
+                        Delete Employer
+                    </button>
+
+                </form>
+
+            {% endif %}
+
             <form method="POST"
                   action="{{ url_for('admin.toggle_user_status', user_id=employer.user_id) }}">
 
                 {% if employer.account_status.value == "ACTIVE" %}
-
                     <button type="submit"
-                            onclick="return confirm('Are you sure you want to suspend this employer account?')">
+                            onclick="return confirm('Suspend this employer account?')">
                         Suspend Account
                     </button>
-
                 {% else %}
-
                     <button type="submit"
-                            onclick="return confirm('Are you sure you want to activate this employer account?')">
+                            onclick="return confirm('Activate this employer account?')">
                         Activate Account
                     </button>
-
                 {% endif %}
 
             </form>
@@ -123,25 +140,66 @@
     {% endfor %}
 
 {% else %}
-
     <p>No employers found.</p>
-
 {% endif %}
 
 
-<!-- Categories Management -->
+<!-- ================= CATEGORIES ================= -->
 
 <hr>
 
 <h2>Categories Management</h2>
 
+<h3>Add New Category</h3>
+
+<form method="POST" action="{{ url_for('admin.add_category') }}">
+
+    <div>
+        <label for="category_name">Category Name</label>
+        <input
+            type="text"
+            id="category_name"
+            name="category_name"
+            required
+        >
+    </div>
+
+    <div>
+        <label for="category_description">Description</label>
+        <textarea
+            id="category_description"
+            name="description"
+        ></textarea>
+    </div>
+
+    <button type="submit">Add Category</button>
+
+</form>
+
+<hr>
+
 {% for category in categories %}
 
-    <p>
-        {{ category.category_name }}
-        -
-        {{ category.description or "No description" }}
-    </p>
+    <div>
+        <h3>{{ category.category_name }}</h3>
+
+        <p>{{ category.description or "No description" }}</p>
+
+        <a href="{{ url_for('admin.edit_category', category_id=category.category_id) }}">
+            Edit Category
+        </a>
+
+        <form
+            method="POST"
+            action="{{ url_for('admin.delete_category', category_id=category.category_id) }}"
+            style="display:inline;"
+            onsubmit="return confirm('Delete this category?');"
+        >
+            <button type="submit">Delete Category</button>
+        </form>
+
+        <hr>
+    </div>
 
 {% else %}
 
@@ -150,15 +208,51 @@
 {% endfor %}
 
 
-<!-- Skills Management -->
+<!-- ================= SKILLS ================= -->
 
 <hr>
 
 <h2>Skills Management</h2>
 
+<h3>Add New Skill</h3>
+
+<form method="POST" action="{{ url_for('admin.add_skill') }}">
+
+    <label for="skill_name">Skill Name</label>
+
+    <input
+        type="text"
+        id="skill_name"
+        name="skill_name"
+        required
+    >
+
+    <button type="submit">Add Skill</button>
+
+</form>
+
+<hr>
+
 {% for skill in skills %}
 
-    <p>{{ skill.skill_name }}</p>
+    <div>
+        <h3>{{ skill.skill_name }}</h3>
+
+        <a href="{{ url_for('admin.edit_skill', skill_id=skill.skill_id) }}">
+            Edit Skill
+        </a>
+
+        <form
+            method="POST"
+            action="{{ url_for('admin.delete_skill', skill_id=skill.skill_id) }}"
+            style="display:inline;"
+            onsubmit="return confirm('Delete this skill?');"
+        >
+            <button type="submit">Delete Skill</button>
+        </form>
+
+        <hr>
+    </div>
 
 {% else %}
 
@@ -167,4 +261,3 @@
 {% endfor %}
 
 {% endblock %}
-

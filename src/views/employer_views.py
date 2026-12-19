@@ -4,7 +4,7 @@ from src.controllers.employer_profile_controller import EmployerProfileControlle
 from src.controllers.opportunity_controller import OpportunityController
 from src.controllers.application_controller import ApplicationController
 from src.utils.auth_helpers import role_required
-
+from src.controllers.notification_controller import NotificationController
 employer_bp = Blueprint("employer", __name__, url_prefix="/employer")
 
 
@@ -12,6 +12,11 @@ employer_bp = Blueprint("employer", __name__, url_prefix="/employer")
 @role_required("EMPLOYER")
 def dashboard():
     return EmployerProfileController.dashboard()
+
+@employer_bp.route("/notifications")
+@role_required("EMPLOYER")
+def notifications():
+    return NotificationController.employer_notifications()
 
 
 @employer_bp.route("/profile", methods=["GET", "POST"])
